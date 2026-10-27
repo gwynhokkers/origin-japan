@@ -397,7 +397,7 @@ test("clearing a block's picture removes it from the page", async () => {
   expect(imageSources(sectionContaining(html, "We inspect these vehicles before purchase."))).toEqual([]);
 });
 
-test("home offers the showroom, parts, partners, and a named review", async () => {
+test("home offers the showroom, parts, partners, and named reviews", async () => {
   const response = await requestPublicPage(new Request("http://originjapan.test/"), inMemoryCatalogue());
   const html = await response.text();
 
@@ -411,11 +411,15 @@ test("home offers the showroom, parts, partners, and a named review", async () =
   expect(html).toContain("Up Garage");
   expect(html).toContain("two trusted agents in Japan");
   expect(html).toContain("Badeshi");
+  expect(html).toContain("Jacob Dean");
+  expect(html).toContain("Emily Renshaw");
   expect(html).toContain('href="https://share.google/gV9fNc1szaKmE150R"');
   expect(html).toContain("Google reviews");
 
   const emptied = await pageText(inMemoryCatalogue({ site: { reviews: [] } }), "/");
   expect(emptied).toContain("Badeshi");
+  expect(emptied).toContain("Jacob Dean");
+  expect(emptied).toContain("Emily Renshaw");
 });
 
 test("home leads with personal imports, then four boxes, then the showroom", async () => {
@@ -440,7 +444,8 @@ test("home leads with personal imports, then four boxes, then the showroom", asy
   ]);
   expect(boxes).toContain('href="/personal-import"');
   expect(boxes).toContain("Badeshi");
-  expect(boxes).not.toContain("Jacob Dean");
+  expect(boxes).toContain("Jacob Dean");
+  expect(boxes).toContain("Emily Renshaw");
   expect(boxes).toContain('href="https://share.google/gV9fNc1szaKmE150R"');
 
   expect(stockSlugs(showroom)).toEqual(["subaru-levorg-2-0-gt-s"]);
@@ -459,6 +464,11 @@ test("the home boxes sit in a row on a wide screen and stack on a small one", as
 test("Adam's saved sections and photo-less copy just before the reviews become the home boxes", async () => {
   const catalogue = inMemoryCatalogue({
     site: {
+      reviews: [
+        { name: "Pat Example", quote: "First edited review." },
+        { name: "Sam Example", quote: "Second edited review." },
+        { name: "Lee Example", quote: "Third edited review." },
+      ],
       pages: [
         {
           slug: "home",
@@ -486,6 +496,9 @@ test("Adam's saved sections and photo-less copy just before the reviews become t
   expect(at(html, "/images/dock.jpg")).toBeLessThan(at(html, 'aria-label="What Origin does"'));
   expect(headingTags(boxes, "h2").map((heading) => heading.text).slice(0, 3)).toEqual(["Imports", "Parts", "Reviews"]);
   expect(boxes).toMatch(/<a class="btn-ghost" href="\/personal-import">How it works<\/a>/);
+  expect(at(boxes, "First edited review.")).toBeLessThan(at(boxes, "Second edited review."));
+  expect(at(boxes, "Second edited review.")).toBeLessThan(at(boxes, "Third edited review."));
+  expect(boxes).not.toContain("Badeshi");
   expect(html).toMatch(/<a class="btn" href="\/personal-import">Personal Import Service<\/a>\s*<a class="btn-ghost" href="\/showroom">Showroom<\/a>/);
 });
 

@@ -97,7 +97,7 @@ function gradeColumns(current: BrochurePage, source: readonly BrochureRun[]) {
       if (run.kind === "stock") return <StockPreview heading={run.heading} stock={stock} />;
       if (run.kind === "reviews") return <Reviews heading={run.heading} reviews={reviews} googleHref={googleHref} />;
       if (run.kind === "boxes") {
-        return <HomeBoxes boxes={run.boxes} reviewsHeading={run.reviewsHeading} review={reviews[0]} googleHref={googleHref} />;
+        return <HomeBoxes boxes={run.boxes} reviewsHeading={run.reviewsHeading} reviews={reviews} googleHref={googleHref} />;
       }
       if (run.kind === "photos") return <ImportPhotos heading={run.heading} photos={photos} />;
       if (run.kind === "details") {

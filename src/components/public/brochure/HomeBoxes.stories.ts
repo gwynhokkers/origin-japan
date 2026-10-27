@@ -18,7 +18,11 @@ export const FourBoxes = {
       { heading: "Trusted partners", paragraphs: ["Two English-speaking agents in Japan."] },
     ],
     reviewsHeading: "Brilliant reviews",
-    review: { name: "Ada Lovelace", quote: "Straightforward from the first call." },
+    reviews: [
+      { name: "Ada Lovelace", quote: "Straightforward from the first call." },
+      { name: "Grace Hopper", quote: "The car arrived as described." },
+      { name: "Katherine Johnson", quote: "Clear costs from auction to the door." },
+    ],
     googleHref: "https://www.google.com/search?q=Origin+Japan",
   },
 };
