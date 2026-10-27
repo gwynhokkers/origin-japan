@@ -31,13 +31,6 @@ const blocks: BrochureBlock[] = [
     linkLabel: "Personal Import Service",
     linkHref: "/personal-import",
   },
-  {
-    kind: "feature",
-    heading: "Personal imports",
-    body: "Tell us the car you want and we find it in Japan.",
-    linkLabel: "How it works",
-    linkHref: "/personal-import",
-  },
   { kind: "section", heading: "New and used parts", body: "Yahoo Japan and Up Garage." },
   { kind: "section", heading: "Trusted partners", body: "Two English-speaking agents in Japan." },
   { kind: "reviews", heading: "Brilliant reviews" },

@@ -477,15 +477,6 @@
               "link_url": "/personal-import"
             },
             {
-              "_type": "feature",
-              "_version": 1,
-              "_key": "home-import-box",
-              "heading": "Personal imports",
-              "body": "Tell us the car you want. We search Japan for it, inspect it before we bid, and handle shipping, registration and prep.",
-              "link_label": "How it works",
-              "link_url": "/personal-import"
-            },
-            {
               "_type": "section",
               "_version": 1,
               "_key": "home-section-2",

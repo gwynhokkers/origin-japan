@@ -10,10 +10,6 @@ const defaultPersonalImportImage: BlockImage = {
   src: "/images/suzuki-carry-sunset-1400.jpg",
   alt: "A white Suzuki Carry kei truck at sunset",
 };
-
-const defaultPersonalImportBox =
-  "Tell us the car you want. We search Japan for it, inspect it before we bid, and handle shipping, registration and prep.";
-
 const defaultReviews: readonly { name: string; quote: string }[] = [
   {
     name: "Badeshi",
@@ -144,37 +140,9 @@ export type BrochureRun =
     }
   | { kind: "stock"; heading?: string }
   | { kind: "reviews"; heading?: string }
-  | { kind: "boxes"; boxes: HomeBox[]; reviewsHeading?: string }
   | { kind: "photos"; heading?: string }
   | { kind: "details" }
   | { kind: "exhibit"; caption?: string };
-
-export type HomeBox = { heading: string; paragraphs: string[]; linkLabel?: string; linkHref?: string };
-
-/** A reviews block and the sections and photo-less features just before it sit together as one row of boxes. */
-export function homeBoxes(runs: readonly BrochureRun[]): BrochureRun[] {
-  const placed: BrochureRun[] = [];
-  for (const run of runs) {
-    if (run.kind !== "reviews") {
-      placed.push(run);
-      continue;
-    }
-    const boxes: HomeBox[] = [];
-    for (let last = placed.at(-1); last; last = placed.at(-1)) {
-      if (last.kind === "sections") {
-        boxes.unshift(...last.sections.map((section) => ({ heading: section.heading, paragraphs: section.paragraphs })));
-      } else if (last.kind === "feature" && !last.image?.src.trim()) {
-        const { heading, body, linkLabel, linkHref } = last;
-        boxes.unshift({ heading, paragraphs: copyParagraphs(body), linkLabel, linkHref });
-      } else {
-        break;
-      }
-      placed.pop();
-    }
-    placed.push(boxes.length > 0 ? { kind: "boxes", boxes, reviewsHeading: run.heading } : run);
-  }
-  return placed;
-}
 
 /** Consecutive section blocks stay together so a grid does not split them. */
 export function brochureRuns(blocks: readonly BrochureBlock[]): BrochureRun[] {
@@ -209,25 +177,16 @@ function sectionBlock(section: CopySection): BrochureBlock {
 
 /** The built-in home page. Saved blocks are left as Adam arranged them. */
 function defaultHomeBlocks(sections: readonly CopySection[]): BrochureBlock[] {
-  return sections.flatMap((section): BrochureBlock[] => {
-    if (section.heading !== "Personal imports") return [sectionBlock(section)];
-    return [
-      {
-        kind: "feature",
-        heading: section.heading,
-        body: section.paragraphs.join("\n\n"),
-        image: defaultPersonalImportImage,
-        linkLabel: "Personal Import Service",
-        linkHref: "/personal-import",
-      },
-      {
-        kind: "feature",
-        heading: section.heading,
-        body: defaultPersonalImportBox,
-        linkLabel: "How it works",
-        linkHref: "/personal-import",
-      },
-    ];
+  return sections.map((section) => {
+    if (section.heading !== "Personal imports") return sectionBlock(section);
+    return {
+      kind: "feature",
+      heading: section.heading,
+      body: section.paragraphs.join("\n\n"),
+      image: defaultPersonalImportImage,
+      linkLabel: "Personal Import Service",
+      linkHref: "/personal-import",
+    };
   });
 }
 
