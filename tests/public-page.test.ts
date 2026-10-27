@@ -397,7 +397,7 @@ test("clearing a block's picture removes it from the page", async () => {
   expect(imageSources(sectionContaining(html, "We inspect these vehicles before purchase."))).toEqual([]);
 });
 
-test("home offers the showroom, parts, partners, and named reviews", async () => {
+test("home offers the showroom, parts, partners, and a named review", async () => {
   const response = await requestPublicPage(new Request("http://originjapan.test/"), inMemoryCatalogue());
   const html = await response.text();
 
@@ -411,15 +411,82 @@ test("home offers the showroom, parts, partners, and named reviews", async () =>
   expect(html).toContain("Up Garage");
   expect(html).toContain("two trusted agents in Japan");
   expect(html).toContain("Badeshi");
-  expect(html).toContain("Jacob Dean");
-  expect(html).toContain("Emily Renshaw");
   expect(html).toContain('href="https://share.google/gV9fNc1szaKmE150R"');
   expect(html).toContain("Google reviews");
 
   const emptied = await pageText(inMemoryCatalogue({ site: { reviews: [] } }), "/");
   expect(emptied).toContain("Badeshi");
-  expect(emptied).toContain("Jacob Dean");
-  expect(emptied).toContain("Emily Renshaw");
+});
+
+test("home leads with personal imports, then four boxes, then the showroom", async () => {
+  const html = await pageText(inMemoryCatalogue({ vehicles: [forSaleVehicle()] }), "/");
+  const hero = sectionContaining(html, 'id="home-title"');
+  const boxes = html.slice(at(html, 'aria-label="What Origin does"'), at(html, 'aria-labelledby="home-stock"'));
+  const showroom = sectionContaining(html, 'aria-labelledby="home-stock"');
+
+  expect(hero).toMatch(/<a class="btn" href="\/personal-import">Personal Import Service<\/a>\s*<a class="btn-ghost" href="\/showroom">Showroom<\/a>/);
+  expect(hero).toContain("from Japan to order");
+  expect(hero.indexOf("Personal imports from Japanese auctions")).toBeLessThan(hero.indexOf("Stock already in the UK"));
+
+  expect(at(html, 'id="home-title"')).toBeLessThan(at(html, "suzuki-carry-sunset"));
+  expect(at(html, "suzuki-carry-sunset")).toBeLessThan(at(html, 'aria-label="What Origin does"'));
+  expect(at(html, 'aria-label="What Origin does"')).toBeLessThan(at(html, 'aria-labelledby="home-stock"'));
+
+  expect(headingTags(boxes, "h2").map((heading) => heading.text)).toEqual([
+    "Personal imports",
+    "New and used parts",
+    "Trusted partners",
+    "Brilliant reviews",
+  ]);
+  expect(boxes).toContain('href="/personal-import"');
+  expect(boxes).toContain("Badeshi");
+  expect(boxes).not.toContain("Jacob Dean");
+  expect(boxes).toContain('href="https://share.google/gV9fNc1szaKmE150R"');
+
+  expect(stockSlugs(showroom)).toEqual(["subaru-levorg-2-0-gt-s"]);
+  expect(showroom).toMatch(/<a class="btn-ghost" href="\/showroom">[^<]+<\/a>/);
+});
+
+test("the home boxes sit in a row on a wide screen and stack on a small one", async () => {
+  const html = await pageText(inMemoryCatalogue(), "/");
+  const row = html.match(/<ul\b[^>]*aria-label="What Origin does"[^>]*>/)?.[0] ?? "";
+
+  expect(row).toContain("grid-cols-1");
+  expect(row).toMatch(/lg:grid-cols-\[repeat\(var\(--boxes\),minmax\(0,1fr\)\)\]/);
+  expect(row).toContain("--boxes: 4");
+});
+
+test("Adam's saved sections and photo-less copy just before the reviews become the home boxes", async () => {
+  const catalogue = inMemoryCatalogue({
+    site: {
+      pages: [
+        {
+          slug: "home",
+          blocks: [
+            { kind: "opening", body: "Cars from Japan.", linkLabel: "Personal Import Service", linkHref: "/personal-import" },
+            {
+              kind: "feature",
+              heading: "Personal imports",
+              body: "We inspect these vehicles before purchase.",
+              image: { src: "/images/dock.jpg", alt: "A car at the dock" },
+            },
+            { kind: "feature", heading: "Imports", body: "We find it in Japan.", linkLabel: "How it works", linkHref: "/personal-import" },
+            { kind: "section", heading: "Parts", body: "Yahoo Japan and Up Garage." },
+            { kind: "reviews", heading: "Reviews" },
+            { kind: "stock" },
+          ],
+        },
+      ],
+    },
+  });
+
+  const html = await pageText(catalogue, "/");
+  const boxes = html.slice(at(html, 'aria-label="What Origin does"'));
+
+  expect(at(html, "/images/dock.jpg")).toBeLessThan(at(html, 'aria-label="What Origin does"'));
+  expect(headingTags(boxes, "h2").map((heading) => heading.text).slice(0, 3)).toEqual(["Imports", "Parts", "Reviews"]);
+  expect(boxes).toMatch(/<a class="btn-ghost" href="\/personal-import">How it works<\/a>/);
+  expect(html).toMatch(/<a class="btn" href="\/personal-import">Personal Import Service<\/a>\s*<a class="btn-ghost" href="\/showroom">Showroom<\/a>/);
 });
 
 test("home preloads its hero photo with the same choice of file as the hero image", async () => {

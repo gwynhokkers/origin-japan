@@ -455,15 +455,9 @@
               "_type": "opening",
               "_version": 1,
               "_key": "home-opening",
-              "body": "Here at Origin, we have a large selection of imported vehicles in stock, already in the UK.",
-              "link_label": "Showroom",
-              "link_url": "/showroom"
-            },
-            {
-              "_type": "stock",
-              "_version": 1,
-              "_key": "home-stock",
-              "heading": "In the showroom"
+              "body": "We find, inspect and import cars from Japan to order, bidding at trade only auctions with two English-speaking agents on the ground.",
+              "link_label": "Personal Import Service",
+              "link_url": "/personal-import"
             },
             {
               "_type": "feature",
@@ -480,6 +474,15 @@
                 "height": 1092
               },
               "link_label": "Personal Import Service",
+              "link_url": "/personal-import"
+            },
+            {
+              "_type": "feature",
+              "_version": 1,
+              "_key": "home-import-box",
+              "heading": "Personal imports",
+              "body": "Tell us the car you want. We search Japan for it, inspect it before we bid, and handle shipping, registration and prep.",
+              "link_label": "How it works",
               "link_url": "/personal-import"
             },
             {
@@ -501,6 +504,12 @@
               "_version": 1,
               "_key": "home-reviews",
               "heading": "Brilliant reviews"
+            },
+            {
+              "_type": "stock",
+              "_version": 1,
+              "_key": "home-stock",
+              "heading": "In the showroom"
             }
           ]
         }
