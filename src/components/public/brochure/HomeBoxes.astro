@@ -15,10 +15,10 @@ const reviewsHeading = Astro.props.reviewsHeading?.trim() || "Brilliant reviews"
 const columns = Math.min(boxes.length + 1, 4);
 const box = "flex flex-col rounded border border-line bg-surface p-6 before:mb-4 before:block before:h-[3px] before:w-10 before:bg-accent before:content-['']";
 
-function link(item: HomeBox): string {
+const linked = boxes.map((item) => {
   const href = item.linkHref ? sanitizeHref(item.linkHref) : "";
-  return item.linkLabel?.trim() && href && href !== "#" ? href : "";
-}
+  return { ...item, href: item.linkLabel?.trim() && href && href !== "#" ? href : "" };
+});
 ---
 
 <div class="border-t border-line py-[clamp(2.5rem,6vw,4.5rem)]">
@@ -28,14 +28,14 @@ function link(item: HomeBox): string {
     aria-label="What Origin does"
   >
     {
-      boxes.map((item) => (
+      linked.map((item) => (
         <li class="flex">
           <section class:list={[box, "w-full"]}>
             <h2 class={sectionHeading}>{item.heading}</h2>
             <div class="[&_p]:mt-3">
               <CopyBlocks blocks={item.paragraphs.map((text) => ({ kind: "paragraph", text }))} />
             </div>
-            {link(item) && <p class="mt-auto pt-6"><a class="btn-ghost" href={link(item)}>{item.linkLabel}</a></p>}
+            {item.href && <p class="mt-auto pt-6"><a class="btn-ghost" href={item.href}>{item.linkLabel}</a></p>}
           </section>
         </li>
       ))
