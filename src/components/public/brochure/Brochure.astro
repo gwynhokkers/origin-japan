@@ -93,7 +93,8 @@ function gradeColumns(current: BrochurePage, source: readonly BrochureRun[]) {
         );
       }
       if (run.kind === "stock") return <StockPreview heading={run.heading} stock={stock} />;
-      if (run.kind === "reviews") return <Reviews heading={run.heading} reviews={reviews} googleHref={googleHref} />;      if (run.kind === "photos") return <ImportPhotos heading={run.heading} photos={photos} />;
+      if (run.kind === "reviews") return <Reviews heading={run.heading} reviews={reviews} googleHref={googleHref} />;
+      if (run.kind === "photos") return <ImportPhotos heading={run.heading} photos={photos} />;
       if (run.kind === "details") {
         return (
           <div class="mx-auto w-full max-w-[80rem] px-[clamp(1rem,4vw,2.5rem)] pb-[clamp(2.5rem,6vw,4.5rem)]">
