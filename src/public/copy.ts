@@ -12,16 +12,23 @@ const defaultPersonalImportImage: BlockImage = {
 };
 const defaultReviews: readonly { name: string; quote: string }[] = [
   {
-    name: "Badeshi",
-    quote: "Bought a nice clean car. Easy purchase, low pressure sale. Recommended seller of JDM and imported cars.",
+    name: "Matt R.",
+    quote:
+      "Fantastic service from Adam and the team, from initial enquiry I was looked after like a VIP, kept up to date at every stage, everything was transparent and the process went smoothly! Delighted with my new car, highly recommend these guys if you want your dream car purchased and delivered from Japan",
   },
   {
-    name: "Jacob Dean",
-    quote: "Adam was brilliant, transparent and very helpful. If I purchase another import it will definitely be through Origin Japan.",
+    name: "Mohamed S.",
+    quote: "The moment you meet him, you immediately realise he’s a genuinely honest and friendly chap. I knew straight away he was someone I could trust with my money.",
   },
   {
-    name: "Emily Renshaw",
-    quote: "Adam has been excellent throughout the whole importing process, making it seamless and stress free for me.",
+    name: "James O.",
+    quote:
+      "This was my first time purchasing a vehicle in this way, so was understandably nervous, but Adam’s knowledge and frequent communication immediately made me feel calm and confident that my money was in the right place. … Adam is clear and concise about the fees and costs along the way, nothing is hidden.",
+  },
+  {
+    name: "Richard S.",
+    quote:
+      "I recently bought a 2013 Volvo V60 T6 through Adam and the whole process was smooth and professional. Communication was great from start to finish, the car arrived in excellent condition, fully detailed and prepped and all the paperwork was handled quickly.",
   },
 ];
 

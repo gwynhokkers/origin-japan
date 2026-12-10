@@ -410,16 +410,36 @@ test("home offers the showroom, parts, partners, and named reviews", async () =>
   expect(html).toContain("Yahoo Japan");
   expect(html).toContain("Up Garage");
   expect(html).toContain("two trusted agents in Japan");
-  expect(html).toContain("Badeshi");
-  expect(html).toContain("Jacob Dean");
-  expect(html).toContain("Emily Renshaw");
+  expect(html).toContain("Matt R.");
+  expect(html).toContain("Mohamed S.");
+  expect(html).toContain("James O.");
+  expect(html).toContain("Richard S.");
   expect(html).toContain('href="https://share.google/gV9fNc1szaKmE150R"');
-  expect(html).toContain("Google reviews");
+  expect(html).toContain("Read more Google reviews");
 
   const emptied = await pageText(inMemoryCatalogue({ site: { reviews: [] } }), "/");
-  expect(emptied).toContain("Badeshi");
-  expect(emptied).toContain("Jacob Dean");
-  expect(emptied).toContain("Emily Renshaw");
+  expect(emptied).toContain("Matt R.");
+  expect(emptied).toContain("Richard S.");
+});
+
+test("home reviews are a swipeable row of four that links to Google for more", async () => {
+  const html = await pageText(inMemoryCatalogue(), "/");
+  const reviews = sectionContaining(html, 'aria-labelledby="reviews"');
+  const slides = [...reviews.matchAll(/<li\b[^>]*aria-roledescription="slide"[^>]*>/g)];
+
+  const track = reviews.match(/<ul\b[^>]*aria-roledescription="carousel"[^>]*>/)?.[0] ?? "";
+  expect(track).toContain("snap-x");
+  expect(track).toContain("overflow-x-auto");
+  expect(slides).toHaveLength(4);
+  expect(slides.map((slide) => slide[0])).toEqual(
+    expect.arrayContaining([expect.stringContaining('aria-label="1 of 4"'), expect.stringContaining('aria-label="4 of 4"')]),
+  );
+  expect(reviews).toContain('aria-label="Previous reviews"');
+  expect(reviews).toContain('aria-label="Next reviews"');
+  expect(reviews.indexOf("Matt R.")).toBeLessThan(reviews.indexOf("Mohamed S."));
+  expect(reviews.indexOf("Mohamed S.")).toBeLessThan(reviews.indexOf("James O."));
+  expect(reviews.indexOf("James O.")).toBeLessThan(reviews.indexOf("Richard S."));
+  expect(reviews).toMatch(/<a class="btn-ghost" href="https:\/\/share\.google\/gV9fNc1szaKmE150R">Read more Google reviews<\/a>/);
 });
 
 test("home leads with personal imports, then parts and partners, the reviews, and the showroom", async () => {
@@ -442,9 +462,10 @@ test("home leads with personal imports, then parts and partners, the reviews, an
   ].map((needle) => at(html, needle));
   expect(order).toEqual([...order].sort((a, b) => a - b));
 
-  expect(reviews).toContain("Badeshi");
-  expect(reviews).toContain("Jacob Dean");
-  expect(reviews).toContain("Emily Renshaw");
+  expect(reviews).toContain("Matt R.");
+  expect(reviews).toContain("Mohamed S.");
+  expect(reviews).toContain("James O.");
+  expect(reviews).toContain("Richard S.");
   expect(reviews).toContain('href="https://share.google/gV9fNc1szaKmE150R"');
 
   expect(stockSlugs(showroom)).toEqual(["subaru-levorg-2-0-gt-s"]);
