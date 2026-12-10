@@ -422,6 +422,54 @@ test("home offers the showroom, parts, partners, and named reviews", async () =>
   expect(emptied).toContain("Richard S.");
 });
 
+test("home has four boxes under the hero, apart from the reviews", async () => {
+  const html = await pageText(inMemoryCatalogue(), "/");
+  const boxes = sectionContaining(html, 'aria-label="What Origin Japan does"');
+  const reviews = sectionContaining(html, 'aria-labelledby="reviews"');
+
+  expect(html.indexOf('id="home-title"')).toBeLessThan(html.indexOf('aria-label="What Origin Japan does"'));
+  expect(boxes.match(/<li\b/g)).toHaveLength(4);
+  expect(headingTags(boxes, "h2").map((heading) => heading.text)).toEqual([
+    "Personal imports",
+    "New and used parts",
+    "Trusted partners",
+    "Showroom",
+  ]);
+  expect(boxes).toContain('href="/personal-import"');
+  expect(boxes).toContain('href="/contact"');
+  expect(boxes).toContain('href="/showroom"');
+  expect(boxes).not.toContain("Brilliant reviews");
+  expect(boxes).not.toContain("Matt R.");
+  expect(reviews).not.toContain("Showroom");
+});
+
+test("boxes the editor saves in EmDash replace the built-in boxes, and stay in one row", async () => {
+  const html = await pageText(
+    inMemoryCatalogue({
+      site: {
+        pages: [
+          {
+            slug: "home",
+            blocks: [
+              { kind: "opening", body: "Welcome." },
+              { kind: "box", heading: "First saved box", body: "One.", linkLabel: "Go", linkHref: "/contact" },
+              { kind: "box", heading: "Second saved box", body: "Two." },
+              { kind: "reviews" },
+            ],
+          },
+        ],
+      },
+    }),
+    "/",
+  );
+  const boxes = sectionContaining(html, 'aria-label="What Origin Japan does"');
+
+  expect(headingTags(boxes, "h2").map((heading) => heading.text)).toEqual(["First saved box", "Second saved box"]);
+  expect(boxes).toContain('href="/contact"');
+  expect(boxes.match(/<a\b/g)).toHaveLength(1);
+  expect(html).not.toContain("Yahoo Japan and Up Garage, new or used");
+});
+
 test("home reviews are a swipeable row of four that links to Google for more", async () => {
   const html = await pageText(inMemoryCatalogue(), "/");
   const reviews = sectionContaining(html, 'aria-labelledby="reviews"');
@@ -442,7 +490,7 @@ test("home reviews are a swipeable row of four that links to Google for more", a
   expect(reviews).toMatch(/<a class="btn-ghost" href="https:\/\/share\.google\/gV9fNc1szaKmE150R">Read more Google reviews<\/a>/);
 });
 
-test("home leads with personal imports, then parts and partners, the reviews, and the showroom", async () => {
+test("home leads with personal imports, then the four boxes, parts and partners, the reviews, and the showroom", async () => {
   const html = await pageText(inMemoryCatalogue({ vehicles: [forSaleVehicle()] }), "/");
   const hero = sectionContaining(html, 'id="home-title"');
   const reviews = sectionContaining(html, 'aria-labelledby="reviews"');
@@ -454,9 +502,10 @@ test("home leads with personal imports, then parts and partners, the reviews, an
 
   const order = [
     'id="home-title"',
+    'aria-label="What Origin Japan does"',
     "suzuki-carry-sunset",
-    "New and used parts",
-    "Trusted partners",
+    "Origin can help you find the parts",
+    "In the import trade, partners in Japan",
     'aria-labelledby="reviews"',
     'aria-labelledby="home-stock"',
   ].map((needle) => at(html, needle));

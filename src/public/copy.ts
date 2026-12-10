@@ -46,6 +46,38 @@ Trusted partners
 
 In the import trade, partners in Japan are essential. With two trusted agents in Japan, both English speaking, Origin has the people to provide an efficient service.`;
 
+/** The four boxes under the home hero. Adam edits them as Highlight box blocks. */
+export const defaultHomeBoxes: readonly BrochureBlock[] = [
+  {
+    kind: "box",
+    heading: "Personal imports",
+    body: "We find, inspect and import your car from Japan, to order.",
+    linkLabel: "Personal Import Service",
+    linkHref: "/personal-import",
+  },
+  {
+    kind: "box",
+    heading: "New and used parts",
+    body: "Parts from Yahoo Japan and Up Garage, new or used.",
+    linkLabel: "Ask about parts",
+    linkHref: "/contact",
+  },
+  {
+    kind: "box",
+    heading: "Trusted partners",
+    body: "Two English-speaking agents on the ground in Japan.",
+    linkLabel: "How it works",
+    linkHref: "/personal-import",
+  },
+  {
+    kind: "box",
+    heading: "Showroom",
+    body: "Cars already in the UK, inspected and ready to view.",
+    linkLabel: "See the showroom",
+    linkHref: "/showroom",
+  },
+];
+
 export const defaultHomeHeadline = "So, you're looking for a car from Japan?";
 
 export const defaultPersonalImport = `At Origin, we can help import most cars from Japan to order, working with two agents in Japan. From kei cars to sports cars, trucks and MPVs, we source Japanese and European models from auctions, dealers, and online auctions across Japan.
@@ -113,7 +145,7 @@ export function pageBlocks(
     case "home":
       return [
         { kind: "opening", body: opening.body, linkLabel: "Personal Import Service", linkHref: "/personal-import" },
-        ...(page?.body?.trim() ? sectionBlocks : defaultHomeBlocks(sections)),
+        ...(page?.body?.trim() ? sectionBlocks : [...defaultHomeBoxes, ...defaultHomeBlocks(sections)]),
         { kind: "reviews", heading: "Brilliant reviews" },
         { kind: "stock", heading: "In the showroom" },
       ];
@@ -145,13 +177,16 @@ export type BrochureRun =
       linkLabel?: string;
       linkHref?: string;
     }
+  | { kind: "boxes"; boxes: HighlightBox[] }
   | { kind: "stock"; heading?: string }
   | { kind: "reviews"; heading?: string }
   | { kind: "photos"; heading?: string }
   | { kind: "details" }
   | { kind: "exhibit"; caption?: string };
 
-/** Consecutive section blocks stay together so a grid does not split them. */
+export type HighlightBox = { heading: string; body?: string; linkLabel?: string; linkHref?: string };
+
+/** Consecutive section blocks, and consecutive box blocks, stay together so a grid or row does not split them. */
 export function brochureRuns(blocks: readonly BrochureBlock[]): BrochureRun[] {
   const runs: BrochureRun[] = [];
   for (const block of blocks) {
@@ -160,6 +195,13 @@ export function brochureRuns(blocks: readonly BrochureBlock[]): BrochureRun[] {
       const last = runs.at(-1);
       if (last?.kind === "sections") last.sections.push(section);
       else runs.push({ kind: "sections", sections: [section] });
+      continue;
+    }
+    if (block.kind === "box") {
+      const { kind: _kind, ...box } = block;
+      const last = runs.at(-1);
+      if (last?.kind === "boxes") last.boxes.push(box);
+      else runs.push({ kind: "boxes", boxes: [box] });
       continue;
     }
     if (block.kind === "opening") {

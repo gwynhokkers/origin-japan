@@ -370,6 +370,7 @@
               "opening",
               "feature",
               "section",
+              "box",
               "stock",
               "reviews",
               "photos",
@@ -458,6 +459,42 @@
               "body": "We find, inspect and import cars from Japan to order, bidding at trade only auctions with two English-speaking agents on the ground.",
               "link_label": "Personal Import Service",
               "link_url": "/personal-import"
+            },
+            {
+              "_type": "box",
+              "_version": 1,
+              "_key": "home-box-1",
+              "heading": "Personal imports",
+              "body": "We find, inspect and import your car from Japan, to order.",
+              "link_label": "Personal Import Service",
+              "link_url": "/personal-import"
+            },
+            {
+              "_type": "box",
+              "_version": 1,
+              "_key": "home-box-2",
+              "heading": "New and used parts",
+              "body": "Parts from Yahoo Japan and Up Garage, new or used.",
+              "link_label": "Ask about parts",
+              "link_url": "/contact"
+            },
+            {
+              "_type": "box",
+              "_version": 1,
+              "_key": "home-box-3",
+              "heading": "Trusted partners",
+              "body": "Two English-speaking agents on the ground in Japan.",
+              "link_label": "How it works",
+              "link_url": "/personal-import"
+            },
+            {
+              "_type": "box",
+              "_version": 1,
+              "_key": "home-box-4",
+              "heading": "Showroom",
+              "body": "Cars already in the UK, inspected and ready to view.",
+              "link_label": "See the showroom",
+              "link_url": "/showroom"
             },
             {
               "_type": "feature",
@@ -770,6 +807,41 @@
               "slug": "body",
               "label": "Body",
               "type": "text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "box",
+      "label": "Highlight box",
+      "description": "A short box with a heading, a line of copy, and a link. Boxes placed together sit in one row",
+      "category": "Brochure",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            {
+              "slug": "heading",
+              "label": "Heading",
+              "type": "string",
+              "required": true
+            },
+            {
+              "slug": "body",
+              "label": "Body",
+              "type": "text"
+            },
+            {
+              "slug": "link_label",
+              "label": "Link label",
+              "type": "string"
+            },
+            {
+              "slug": "link_url",
+              "label": "Link URL",
+              "type": "url"
             }
           ]
         }

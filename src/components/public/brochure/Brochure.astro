@@ -5,6 +5,7 @@ import Reviews from "../Reviews.astro";
 import ContactDetails from "./ContactDetails.astro";
 import Feature from "./Feature.astro";
 import GradeExhibit from "./GradeExhibit.astro";
+import HighlightBoxes from "./HighlightBoxes.astro";
 import ImportPhotos from "./ImportPhotos.astro";
 import Opening from "./Opening.astro";
 import SectionGroup from "./SectionGroup.astro";
@@ -92,6 +93,7 @@ function gradeColumns(current: BrochurePage, source: readonly BrochureRun[]) {
           />
         );
       }
+      if (run.kind === "boxes") return <HighlightBoxes boxes={run.boxes} />;
       if (run.kind === "stock") return <StockPreview heading={run.heading} stock={stock} />;
       if (run.kind === "reviews") return <Reviews heading={run.heading} reviews={reviews} googleHref={googleHref} />;
       if (run.kind === "photos") return <ImportPhotos heading={run.heading} photos={photos} />;
