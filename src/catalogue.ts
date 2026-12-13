@@ -12,6 +12,8 @@ export type Vehicle = {
   transmission?: string;
   mileageMiles?: number;
   pricePounds?: number;
+  /** Auction grade, such as 4.5 or R. A vehicle can be public without one. */
+  grade?: string;
   photos?: readonly string[];
   sellersNotes?: string;
   vin?: string;
@@ -39,6 +41,7 @@ export type BrochureBlock =
       linkLabel?: string;
       linkHref?: string;
     }
+  | { kind: "box"; heading: string; body?: string; linkLabel?: string; linkHref?: string }
   | { kind: "stock"; heading?: string }
   | { kind: "reviews"; heading?: string }
   | { kind: "photos"; heading?: string }
@@ -73,27 +76,61 @@ export type SiteContent = {
   importPhotos?: readonly ImportPhoto[];
 };
 
-/** A vehicle enquiry names one vehicle. Adam reads it in the admin. */
-export type Lead = {
-  id: string;
-  vehicle?: string;
-  firstName?: string;
-  email?: string;
-  message?: string;
+/** A link in a site menu. Editors arrange them under Menus in the admin. */
+export type NavLink = {
+  label: string;
+  href: string;
+  target?: string;
 };
 
+/** The header and footer menus. An omitted menu keeps the public default. */
+export type SiteNavigation = {
+  primary?: readonly NavLink[];
+  footer?: readonly NavLink[];
+};
+
+/** A lead about one vehicle that is in stock. It names that vehicle. */
 export type VehicleEnquiryInput = {
+  kind: "vehicle enquiry";
   vehicle: string;
   firstName: string;
   email: string;
   message: string;
 };
 
+/** A lead from the contact page. It is not tied to one vehicle. */
+export type ContactLeadInput = {
+  kind: "contact lead";
+  firstName: string;
+  surname?: string;
+  email: string;
+  phone?: string;
+  message: string;
+};
+
+/** A lead about a personal import. It names a make, a model, and a year. */
+export type ImportRequestInput = {
+  kind: "import request";
+  firstName: string;
+  email: string;
+  phone?: string;
+  make: string;
+  model: string;
+  year: number;
+  message: string;
+};
+
+export type LeadInput = VehicleEnquiryInput | ContactLeadInput | ImportRequestInput;
+
+/** A message from a buyer, saved for Adam to read in the admin. */
+export type Lead = LeadInput & { id: string };
+
 /** Vehicles and leads a public page can read. Tests stand in for EmDash with memory. */
 export type Catalogue = {
   vehicles(): Promise<readonly Vehicle[]>;
   leads(): Promise<readonly Lead[]>;
   saveVehicle(vehicle: Vehicle): Promise<void>;
-  saveVehicleEnquiry(input: VehicleEnquiryInput): Promise<Lead>;
+  saveLead(input: LeadInput): Promise<Lead>;
   siteContent(): Promise<SiteContent>;
+  navigation(): Promise<SiteNavigation>;
 };

@@ -19,14 +19,9 @@ const levorg: Vehicle = {
 const blocks: BrochureBlock[] = [
   {
     kind: "opening",
-    body: "Cars already in the UK, and personal imports from Japan.",
-    linkLabel: "Current stock",
-    linkHref: "/stock",
-  },
-  {
-    kind: "section",
-    heading: "Already in the UK",
-    body: "These cars are here, inspected, and ready to view.",
+    body: "Personal imports from Japan, and cars already in the UK.",
+    linkLabel: "Personal Import Service",
+    linkHref: "/personal-import",
   },
   {
     kind: "feature",
@@ -36,8 +31,10 @@ const blocks: BrochureBlock[] = [
     linkLabel: "Personal Import Service",
     linkHref: "/personal-import",
   },
-  { kind: "stock", heading: "In stock" },
+  { kind: "section", heading: "New and used parts", body: "Yahoo Japan and Up Garage." },
+  { kind: "section", heading: "Trusted partners", body: "Two English-speaking agents in Japan." },
   { kind: "reviews", heading: "Brilliant reviews" },
+  { kind: "stock", heading: "In the showroom" },
 ];
 
 export default {

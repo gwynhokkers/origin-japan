@@ -1,15 +1,17 @@
-import type { Catalogue, Lead, SiteContent, Vehicle, VehicleEnquiryInput } from "./catalogue";
+import type { Catalogue, Lead, LeadInput, SiteContent, SiteNavigation, Vehicle } from "./catalogue";
 
 export function inMemoryCatalogue(
   records: {
     vehicles?: readonly Vehicle[];
     leads?: readonly Lead[];
     site?: SiteContent;
+    navigation?: SiteNavigation;
   } = {},
 ): Catalogue {
   const vehicles = [...(records.vehicles ?? [])];
   const leads = [...(records.leads ?? [])];
   const site = records.site ?? {};
+  const navigation = records.navigation ?? {};
 
   return {
     async vehicles() {
@@ -26,13 +28,16 @@ export function inMemoryCatalogue(
     async leads() {
       return leads;
     },
-    async saveVehicleEnquiry(input: VehicleEnquiryInput) {
+    async saveLead(input: LeadInput) {
       const lead: Lead = { id: `lead-${leads.length + 1}`, ...input };
       leads.push(lead);
       return lead;
     },
     async siteContent() {
       return site;
+    },
+    async navigation() {
+      return navigation;
     },
   };
 }

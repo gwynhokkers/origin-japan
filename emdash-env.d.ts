@@ -5,6 +5,23 @@
 
 import type { BylineSummary, ContentBylineCredit, TaxonomyTerm, PortableTextBlock } from "emdash";
 
+export interface ContactLead {
+  id: string;
+  slug: string | null;
+  status: string;
+  first_name: string;
+  surname?: string;
+  email: string;
+  phone?: string;
+  message: string;
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt: Date | null;
+  byline?: BylineSummary | null;
+  bylines?: ContentBylineCredit[];
+  terms?: Record<string, TaxonomyTerm[]>;
+}
+
 export interface ImportPhoto {
   id: string;
   slug: string | null;
@@ -12,6 +29,25 @@ export interface ImportPhoto {
   photo: { id: string; src?: string; alt?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown>; darkVariant?: { id: string; src?: string; alt?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown> } };
   alt?: string;
   order?: number;
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt: Date | null;
+  byline?: BylineSummary | null;
+  bylines?: ContentBylineCredit[];
+  terms?: Record<string, TaxonomyTerm[]>;
+}
+
+export interface ImportRequest {
+  id: string;
+  slug: string | null;
+  status: string;
+  first_name: string;
+  email: string;
+  phone?: string;
+  make: string;
+  model: string;
+  year: number;
+  message: string;
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
@@ -70,6 +106,18 @@ export interface PageSectionsSectionV1Block {
 
 export type PageSectionsSectionBlock = PageSectionsSectionV1Block;
 
+export interface PageSectionsBoxV1Block {
+  _type: "box";
+  _version: 1;
+  _key: string;
+  "heading": string;
+  "body"?: string | null;
+  "link_label"?: string | null;
+  "link_url"?: string | null;
+}
+
+export type PageSectionsBoxBlock = PageSectionsBoxV1Block;
+
 export interface PageSectionsStockV1Block {
   _type: "stock";
   _version: 1;
@@ -114,7 +162,7 @@ export interface PageSectionsExhibitV1Block {
 
 export type PageSectionsExhibitBlock = PageSectionsExhibitV1Block;
 
-export type PageSectionsBlock = PageSectionsOpeningBlock | PageSectionsFeatureBlock | PageSectionsSectionBlock | PageSectionsStockBlock | PageSectionsReviewsBlock | PageSectionsPhotosBlock | PageSectionsDetailsBlock | PageSectionsExhibitBlock;
+export type PageSectionsBlock = PageSectionsOpeningBlock | PageSectionsFeatureBlock | PageSectionsSectionBlock | PageSectionsBoxBlock | PageSectionsStockBlock | PageSectionsReviewsBlock | PageSectionsPhotosBlock | PageSectionsDetailsBlock | PageSectionsExhibitBlock;
 
 export interface Page {
   id: string;
@@ -175,6 +223,7 @@ export interface Vehicle {
   transmission?: "Manual" | "Automatic" | "DSG";
   mileage?: number;
   price?: number;
+  grade?: "S" | "6" | "5" | "4.5" | "4" | "3.5" | "3" | "2" | "1" | "RA" | "R";
   photos?: { "photo": { id: string; src?: string; alt?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown>; darkVariant?: { id: string; src?: string; alt?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown> } } }[];
   sellers_notes?: string;
   vin?: string;
@@ -190,7 +239,9 @@ export interface Vehicle {
 
 declare module "emdash" {
   interface EmDashCollections {
+    contact_leads: ContactLead;
     import_photos: ImportPhoto;
+    import_requests: ImportRequest;
     leads: Lead;
     pages: Page;
     posts: Post;

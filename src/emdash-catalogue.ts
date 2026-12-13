@@ -1,15 +1,52 @@
-import { ContentRepository, getEmDashCollection } from "emdash";
+import { ContentRepository, getEmDashCollection, getMenu } from "emdash";
 import { getDb } from "emdash/runtime";
-import type { BlockImage, BrochureBlock, Catalogue, ImportPhoto, Lead, PageCopy, Review, SiteContent, Vehicle, VehicleEnquiryInput } from "./catalogue";
+import type {
+  BlockImage,
+  BrochureBlock,
+  Catalogue,
+  ImportPhoto,
+  Lead,
+  LeadInput,
+  NavLink,
+  PageCopy,
+  Review,
+  SiteContent,
+  SiteNavigation,
+  Vehicle,
+} from "./catalogue";
 import { upsertVehicle } from "./save-vehicle";
 
 export const emdashCatalogue: Catalogue = {
   vehicles: listVehicles,
   leads: listLeads,
   saveVehicle,
-  saveVehicleEnquiry,
+  saveLead,
   siteContent,
+  navigation,
 };
+
+async function navigation(): Promise<SiteNavigation> {
+  const [primary, footer] = await Promise.all([menuLinks("primary"), menuLinks("footer")]);
+  const site: SiteNavigation = {};
+  if (primary) site.primary = primary;
+  if (footer) site.footer = footer;
+  return site;
+}
+
+async function menuLinks(name: string): Promise<readonly NavLink[] | undefined> {
+  try {
+    const menu = await getMenu(name);
+    if (!menu) return undefined;
+    return menu.items.flatMap((item) => {
+      if (!item.label || !item.url) return [];
+      const link: NavLink = { label: item.label, href: item.url };
+      if (item.target) link.target = item.target;
+      return [link];
+    });
+  } catch {
+    return undefined;
+  }
+}
 
 async function listVehicles(): Promise<readonly Vehicle[]> {
   const { entries, error } = await getEmDashCollection("vehicles");
@@ -17,16 +54,64 @@ async function listVehicles(): Promise<readonly Vehicle[]> {
   return entries.map(vehicleFromEntry);
 }
 
-async function listLeads(): Promise<readonly Lead[]> {
-  const { entries, error } = await getEmDashCollection("leads");
+/** Each kind of lead is its own collection, so Adam reads them apart in the admin. */
+const leadCollections = {
+  "vehicle enquiry": "leads",
+  "contact lead": "contact_leads",
+  "import request": "import_requests",
+} as const satisfies Record<LeadInput["kind"], string>;
+
+async function leadEntries(kind: LeadInput["kind"]): Promise<readonly SiteEntry[]> {
+  const { entries, error } = await getEmDashCollection(leadCollections[kind]);
   if (error) throw error;
-  return entries.map((entry) => ({
-    id: entry.id,
-    vehicle: stringValue(entry.data.vehicle),
-    firstName: stringValue(entry.data.first_name),
-    email: stringValue(entry.data.email),
-    message: stringValue(entry.data.message),
-  }));
+  return entries as unknown as readonly SiteEntry[];
+}
+
+async function listLeads(): Promise<readonly Lead[]> {
+  const [enquiries, contacts, imports] = await Promise.all([
+    leadEntries("vehicle enquiry"),
+    leadEntries("contact lead"),
+    leadEntries("import request"),
+  ]);
+  return [
+    ...enquiries.map((entry): Lead => {
+      const data = recordData(entry);
+      return {
+        id: entry.id,
+        kind: "vehicle enquiry",
+        vehicle: stringValue(data.vehicle) ?? "",
+        firstName: stringValue(data.first_name) ?? "",
+        email: stringValue(data.email) ?? "",
+        message: stringValue(data.message) ?? "",
+      };
+    }),
+    ...contacts.map((entry): Lead => {
+      const data = recordData(entry);
+      return {
+        id: entry.id,
+        kind: "contact lead",
+        firstName: stringValue(data.first_name) ?? "",
+        surname: stringValue(data.surname) || undefined,
+        email: stringValue(data.email) ?? "",
+        phone: stringValue(data.phone) || undefined,
+        message: stringValue(data.message) ?? "",
+      };
+    }),
+    ...imports.map((entry): Lead => {
+      const data = recordData(entry);
+      return {
+        id: entry.id,
+        kind: "import request",
+        firstName: stringValue(data.first_name) ?? "",
+        email: stringValue(data.email) ?? "",
+        phone: stringValue(data.phone) || undefined,
+        make: stringValue(data.make) ?? "",
+        model: stringValue(data.model) ?? "",
+        year: integerValue(data.year) ?? 0,
+        message: stringValue(data.message) ?? "",
+      };
+    }),
+  ];
 }
 
 async function siteContent(): Promise<SiteContent> {
@@ -100,6 +185,16 @@ function blockFrom(value: unknown): BrochureBlock[] {
             heading,
             body,
             image: blockImage(block.image),
+            linkLabel: stringValue(block.link_label)?.trim() || undefined,
+            linkHref: stringValue(block.link_url)?.trim() || undefined,
+          }]
+        : [];
+    case "box":
+      return heading
+        ? [{
+            kind: "box",
+            heading,
+            body,
             linkLabel: stringValue(block.link_label)?.trim() || undefined,
             linkHref: stringValue(block.link_url)?.trim() || undefined,
           }]
@@ -181,20 +276,40 @@ async function saveVehicle(vehicle: Vehicle): Promise<void> {
   await upsertVehicle(new ContentRepository(await getDb()), vehicle);
 }
 
-async function saveVehicleEnquiry(input: VehicleEnquiryInput): Promise<Lead> {
+async function saveLead(input: LeadInput): Promise<Lead> {
   const repo = new ContentRepository(await getDb());
   const item = await repo.create({
-    type: "leads",
+    type: leadCollections[input.kind],
     status: "published",
     publishedAt: new Date().toISOString(),
-    data: {
-      vehicle: input.vehicle,
-      first_name: input.firstName,
-      email: input.email,
-      message: input.message,
-    },
+    data: leadData(input),
   });
   return { id: item.id, ...input };
+}
+
+function leadData(input: LeadInput): Record<string, unknown> {
+  switch (input.kind) {
+    case "vehicle enquiry":
+      return { vehicle: input.vehicle, first_name: input.firstName, email: input.email, message: input.message };
+    case "contact lead":
+      return {
+        first_name: input.firstName,
+        surname: input.surname ?? "",
+        email: input.email,
+        phone: input.phone ?? "",
+        message: input.message,
+      };
+    case "import request":
+      return {
+        first_name: input.firstName,
+        email: input.email,
+        phone: input.phone ?? "",
+        make: input.make,
+        model: input.model,
+        year: input.year,
+        message: input.message,
+      };
+  }
 }
 
 function vehicleFromEntry(entry: { id: string; status?: string; data: object }): Vehicle {
@@ -210,6 +325,7 @@ function vehicleFromEntry(entry: { id: string; status?: string; data: object }):
     transmission: stringValue(data.transmission),
     mileageMiles: integerValue(data.mileage),
     pricePounds: integerValue(data.price),
+    grade: stringValue(data.grade),
     photos: photoSources(data.photos),
     sellersNotes: stringValue(data.sellers_notes),
     vin: stringValue(data.vin),

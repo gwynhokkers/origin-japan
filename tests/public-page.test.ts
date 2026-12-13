@@ -2,10 +2,9 @@ import { readFileSync, statSync } from "node:fs";
 import { expect, test } from "vitest";
 import type { Vehicle } from "../src/catalogue";
 import { inMemoryCatalogue } from "../src/in-memory-catalogue";
+import type { LeadMail } from "../src/lead-services";
 import { banners } from "../src/public/site-photos";
 import { requestPublicPage } from "./buyer-page";
-
-type EnquiryMail = { to: string; subject: string; text: string };
 
 test("storybook is not a public page", async () => {
   const response = await requestPublicPage(new Request("http://originjapan.test/storybook"), inMemoryCatalogue());
@@ -25,8 +24,10 @@ test("a buyer receives a response from the public site", async () => {
 
 test("old addresses open the current pages", async () => {
   const cases = [
-    ["/stocklist/", "/stock"],
-    ["/stock/", "/stock"],
+    ["/stocklist/", "/showroom"],
+    ["/stock", "/showroom"],
+    ["/stock/", "/showroom"],
+    ["/stock?sort=price&page=2", "/showroom?sort=price&page=2"],
     ["/stocklist/sold-stock/", "/sold"],
     ["/personal-import-service/", "/personal-import"],
     ["/personal-import-gallery/", "/personal-import"],
@@ -45,15 +46,48 @@ test("old addresses open the current pages", async () => {
   expect(await contact.text()).toContain("info@originjapan.co.uk");
 });
 
+test("the header and footer menus come from the menus editors arrange in the admin", async () => {
+  const html = await pageText(
+    inMemoryCatalogue({
+      navigation: {
+        primary: [
+          { label: "Cars", href: "/showroom" },
+          { label: "Auctions", href: "https://auctions.example/", target: "_blank" },
+        ],
+        footer: [{ label: "Terms", href: "/privacy" }],
+      },
+    }),
+    "/showroom",
+  );
+  const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
+  const footer = html.slice(html.indexOf("<footer"), html.indexOf("</footer>"));
+
+  expect(header).toMatch(/href="\/showroom"[^>]*aria-current="page"[^>]*>\s*Cars\s*</);
+  expect(header).toMatch(/href="https:\/\/auctions\.example\/" target="_blank" rel="noopener noreferrer"/);
+  expect(header).not.toContain("Personal Import Service");
+  expect(footer).toContain(">Terms<");
+  expect(footer).not.toContain("Sold Stock");
+});
+
+test("without admin menus the header and footer keep the public pages", async () => {
+  const html = await pageText(inMemoryCatalogue(), "/contact");
+  const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
+  const footer = html.slice(html.indexOf("<footer"), html.indexOf("</footer>"));
+
+  expect(header).toContain("Personal Import Service");
+  expect(header).toMatch(/href="\/contact"[^>]*aria-current="page"/);
+  expect(footer).toContain(">Privacy<");
+});
+
 test("on a small screen the sort sits in a panel the buyer opens", async () => {
-  const html = await pageText(inMemoryCatalogue({ vehicles: [forSaleVehicle()] }), "/stock");
+  const html = await pageText(inMemoryCatalogue({ vehicles: [forSaleVehicle()] }), "/showroom");
   const panel = html.slice(html.indexOf("<details"), html.indexOf("</details>"));
 
   expect(panel).toContain("<summary>Sort</summary>");
-  expect(panel).toContain('href="/stock?sort=price"');
-  expect(panel).toContain('href="/stock?sort=model-year"');
-  expect(panel).toContain('href="/stock?sort=mileage"');
-  expect(panel).toContain('href="/stock?sort=newest"');
+  expect(panel).toContain('href="/showroom?sort=price"');
+  expect(panel).toContain('href="/showroom?sort=model-year"');
+  expect(panel).toContain('href="/showroom?sort=mileage"');
+  expect(panel).toContain('href="/showroom?sort=newest"');
   expect(html).toContain("prefers-reduced-motion: reduce");
   expect(panel).not.toContain('tabindex="-1"');
 });
@@ -131,7 +165,50 @@ test("contact shows the address, phone, and email", async () => {
   expect(html).toContain("Unit D2, Langland Park West, Newport, NP19 4ED");
   expect(html).toContain("07454621101");
   expect(html).toContain("info@originjapan.co.uk");
-  expect(html).not.toContain("<form");
+});
+
+const address = "Unit D2, Langland Park West, Newport, NP19 4ED";
+const mapsSearch =
+  "https://www.google.com/maps/search/?api=1&amp;query=Unit%20D2%2C%20Langland%20Park%20West%2C%20Newport%2C%20NP19%204ED";
+
+test("the address in the header band, mobile menu, and footer opens Google Maps in a new tab", async () => {
+  const html = await pageText(inMemoryCatalogue(), "/showroom");
+  const header = region(html, "header");
+  const menuAt = at(header, 'id="site-menu"');
+  const band = header.slice(0, menuAt);
+  const menu = header.slice(menuAt);
+  const footer = region(html, "footer");
+
+  for (const place of [band, menu, footer]) {
+    const links = mapsLinks(place);
+    expect(links).toHaveLength(1);
+    expect(links[0].href).toBe(mapsSearch);
+    expect(links[0].tag).toContain('target="_blank"');
+    expect(links[0].tag).toContain('rel="noopener noreferrer"');
+    expect(links[0].name).toBe(`${address} (opens in Google Maps)`);
+  }
+  expect(html).not.toContain("<iframe");
+});
+
+test("the contact page links the address and directions to Google Maps, with no embedded map", async () => {
+  const html = await pageText(inMemoryCatalogue(), "/contact");
+  const details = region(html, "address");
+  const links = mapsLinks(details);
+
+  expect(links.map((link) => link.name)).toEqual([
+    `${address} (opens in Google Maps)`,
+    "Get directions (opens in Google Maps)",
+  ]);
+  expect(links[0].href).toBe(mapsSearch);
+  expect(links[1].href).toBe(
+    "https://www.google.com/maps/dir/?api=1&amp;destination=Unit%20D2%2C%20Langland%20Park%20West%2C%20Newport%2C%20NP19%204ED",
+  );
+  for (const link of links) {
+    expect(link.tag).toContain('target="_blank"');
+    expect(link.tag).toContain('rel="noopener noreferrer"');
+  }
+  expect(html).not.toContain("<iframe");
+  expect(html).not.toMatch(/<script[^>]*src="[^"]*(maps\.googleapis|google\.com\/maps)/);
 });
 
 test("a heading Adam adds to the contact copy reads as a heading", async () => {
@@ -172,7 +249,7 @@ test("Adam's edited copy is what a buyer reads", async () => {
   expect(home).toContain("Pat Example");
   expect(home).toContain("An edited review from the catalogue.");
   expect(home).toContain('href="https://share.google/edited-reviews"');
-  expect(home).toContain('href="/stock"');
+  expect(home).toContain('href="/showroom"');
   expect(home).not.toContain("Yahoo Japan");
   expect(home).not.toContain("Badeshi");
 
@@ -196,7 +273,7 @@ test("brochure pages follow the section order Adam saved", async () => {
           blocks: [
             { kind: "reviews" },
             { kind: "section", heading: "Trusted partners", body: "Two agents in Japan." },
-            { kind: "opening", body: "Cars already in the UK.", linkLabel: "Current Stock", linkHref: "/stock" },
+            { kind: "opening", body: "Cars already in the UK.", linkLabel: "Showroom", linkHref: "/showroom" },
             { kind: "stock" },
           ],
         },
@@ -320,28 +397,128 @@ test("clearing a block's picture removes it from the page", async () => {
   expect(imageSources(sectionContaining(html, "We inspect these vehicles before purchase."))).toEqual([]);
 });
 
-test("home offers current stock, parts, partners, and named reviews", async () => {
+test("home offers the showroom, parts, partners, and named reviews", async () => {
   const response = await requestPublicPage(new Request("http://originjapan.test/"), inMemoryCatalogue());
   const html = await response.text();
 
   expect(response.status).toBe(200);
   expect(html).toContain("So, you're looking for a car from Japan?");
   expect(html).toContain('src="/images/home-dusk-row-2000.jpg"');
-  expect(html).toContain('href="/stock"');
-  expect(html).toContain(">Current Stock<");
+  expect(html).toContain('href="/showroom"');
+  expect(html).toContain(">Showroom<");
+  expect(html).not.toContain("Current Stock");
   expect(html).toContain("Yahoo Japan");
   expect(html).toContain("Up Garage");
   expect(html).toContain("two trusted agents in Japan");
-  expect(html).toContain("Badeshi");
-  expect(html).toContain("Jacob Dean");
-  expect(html).toContain("Emily Renshaw");
+  expect(html).toContain("Matt R.");
+  expect(html).toContain("Mohamed S.");
+  expect(html).toContain("James O.");
+  expect(html).toContain("Richard S.");
   expect(html).toContain('href="https://share.google/gV9fNc1szaKmE150R"');
-  expect(html).toContain("Google reviews");
+  expect(html).toContain("Read more Google reviews");
 
   const emptied = await pageText(inMemoryCatalogue({ site: { reviews: [] } }), "/");
-  expect(emptied).toContain("Badeshi");
-  expect(emptied).toContain("Jacob Dean");
-  expect(emptied).toContain("Emily Renshaw");
+  expect(emptied).toContain("Matt R.");
+  expect(emptied).toContain("Richard S.");
+});
+
+test("home has four boxes under the hero, apart from the reviews", async () => {
+  const html = await pageText(inMemoryCatalogue(), "/");
+  const boxes = sectionContaining(html, 'aria-label="What Origin Japan does"');
+  const reviews = sectionContaining(html, 'aria-labelledby="reviews"');
+
+  expect(html.indexOf('id="home-title"')).toBeLessThan(html.indexOf('aria-label="What Origin Japan does"'));
+  expect(boxes.match(/<li\b/g)).toHaveLength(4);
+  expect(headingTags(boxes, "h2").map((heading) => heading.text)).toEqual([
+    "Personal imports",
+    "New and used parts",
+    "Trusted partners",
+    "Showroom",
+  ]);
+  expect(boxes).toContain('href="/personal-import"');
+  expect(boxes).toContain('href="/contact"');
+  expect(boxes).toContain('href="/showroom"');
+  expect(boxes).not.toContain("Brilliant reviews");
+  expect(boxes).not.toContain("Matt R.");
+  expect(reviews).not.toContain("Showroom");
+});
+
+test("boxes the editor saves in EmDash replace the built-in boxes, and stay in one row", async () => {
+  const html = await pageText(
+    inMemoryCatalogue({
+      site: {
+        pages: [
+          {
+            slug: "home",
+            blocks: [
+              { kind: "opening", body: "Welcome." },
+              { kind: "box", heading: "First saved box", body: "One.", linkLabel: "Go", linkHref: "/contact" },
+              { kind: "box", heading: "Second saved box", body: "Two." },
+              { kind: "reviews" },
+            ],
+          },
+        ],
+      },
+    }),
+    "/",
+  );
+  const boxes = sectionContaining(html, 'aria-label="What Origin Japan does"');
+
+  expect(headingTags(boxes, "h2").map((heading) => heading.text)).toEqual(["First saved box", "Second saved box"]);
+  expect(boxes).toContain('href="/contact"');
+  expect(boxes.match(/<a\b/g)).toHaveLength(1);
+  expect(html).not.toContain("Yahoo Japan and Up Garage, new or used");
+});
+
+test("home reviews are a swipeable row of four that links to Google for more", async () => {
+  const html = await pageText(inMemoryCatalogue(), "/");
+  const reviews = sectionContaining(html, 'aria-labelledby="reviews"');
+  const slides = [...reviews.matchAll(/<li\b[^>]*aria-roledescription="slide"[^>]*>/g)];
+
+  const track = reviews.match(/<ul\b[^>]*aria-roledescription="carousel"[^>]*>/)?.[0] ?? "";
+  expect(track).toContain("snap-x");
+  expect(track).toContain("overflow-x-auto");
+  expect(slides).toHaveLength(4);
+  expect(slides.map((slide) => slide[0])).toEqual(
+    expect.arrayContaining([expect.stringContaining('aria-label="1 of 4"'), expect.stringContaining('aria-label="4 of 4"')]),
+  );
+  expect(reviews).toContain('aria-label="Previous reviews"');
+  expect(reviews).toContain('aria-label="Next reviews"');
+  expect(reviews.indexOf("Matt R.")).toBeLessThan(reviews.indexOf("Mohamed S."));
+  expect(reviews.indexOf("Mohamed S.")).toBeLessThan(reviews.indexOf("James O."));
+  expect(reviews.indexOf("James O.")).toBeLessThan(reviews.indexOf("Richard S."));
+  expect(reviews).toMatch(/<a class="btn-ghost" href="https:\/\/share\.google\/gV9fNc1szaKmE150R">Read more Google reviews<\/a>/);
+});
+
+test("home leads with personal imports, then the four boxes, parts and partners, the reviews, and the showroom", async () => {
+  const html = await pageText(inMemoryCatalogue({ vehicles: [forSaleVehicle()] }), "/");
+  const hero = sectionContaining(html, 'id="home-title"');
+  const reviews = sectionContaining(html, 'aria-labelledby="reviews"');
+  const showroom = sectionContaining(html, 'aria-labelledby="home-stock"');
+
+  expect(hero).toMatch(/<a class="btn" href="\/personal-import">Personal Import Service<\/a>\s*<a class="btn-ghost" href="\/showroom">Showroom<\/a>/);
+  expect(hero).toContain("from Japan to order");
+  expect(hero.indexOf("Personal imports from Japanese auctions")).toBeLessThan(hero.indexOf("Stock already in the UK"));
+
+  const order = [
+    'id="home-title"',
+    'aria-label="What Origin Japan does"',
+    "suzuki-carry-sunset",
+    "Origin can help you find the parts",
+    "In the import trade, partners in Japan",
+    'aria-labelledby="reviews"',
+    'aria-labelledby="home-stock"',
+  ].map((needle) => at(html, needle));
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+
+  expect(reviews).toContain("Matt R.");
+  expect(reviews).toContain("Mohamed S.");
+  expect(reviews).toContain("James O.");
+  expect(reviews).toContain("Richard S.");
+  expect(reviews).toContain('href="https://share.google/gV9fNc1szaKmE150R"');
+
+  expect(stockSlugs(showroom)).toEqual(["subaru-levorg-2-0-gt-s"]);
+  expect(showroom).toMatch(/<a class="btn-ghost" href="\/showroom">[^<]+<\/a>/);
 });
 
 test("home preloads its hero photo with the same choice of file as the hero image", async () => {
@@ -479,16 +656,17 @@ test("home shows the first three vehicles in stock with their own photos, and no
   expect(html).not.toContain("subaru-legacy-2011");
   expect(html).not.toContain("honda-beat-1993");
   expect(html).not.toContain("mazda-mx-5-on-water");
-  expect(html).toContain('href="/stock"');
+  expect(html).toContain('href="/showroom"');
+  expect(html).toContain(">In the showroom<");
 
   const empty = await pageText(inMemoryCatalogue(), "/");
   expect(empty).not.toContain("/listings/");
-  expect(empty).toContain('href="/stock"');
+  expect(empty).toContain('href="/showroom"');
 });
 
 test("the nav uses the current labels and the header and footer show the Newport address and phone", async () => {
   const response = await requestPublicPage(
-    new Request("http://originjapan.test/stock"),
+    new Request("http://originjapan.test/showroom"),
     inMemoryCatalogue(),
   );
   const html = await response.text();
@@ -496,7 +674,11 @@ test("the nav uses the current labels and the header and footer show the Newport
   const footer = region(html, "footer");
 
   expect(response.status).toBe(200);
-  expect(header).toContain(">Current Stock<");
+  expect(header).toContain('href="/showroom"');
+  expect(header).toContain(">Showroom<");
+  expect(header).not.toContain("Current Stock");
+  expect(html).toContain("<title>Showroom");
+  expect(html).toMatch(/<h1[^>]*>Showroom<\/h1>/);
   expect(header).toContain('href="/personal-import"');
   expect(header).toContain(">Personal Import Service<");
   expect(header).toContain('href="/grade-sheets"');
@@ -519,7 +701,7 @@ test("the nav uses the current labels and the header and footer show the Newport
 });
 
 test("the site is dark only, with no theme toggle and no stored theme read", async () => {
-  const html = await pageText(inMemoryCatalogue(), "/stock");
+  const html = await pageText(inMemoryCatalogue(), "/showroom");
 
   expect(html).toContain('<meta name="color-scheme" content="dark">');
   expect(html).not.toContain("data-theme");
@@ -538,7 +720,7 @@ test("the stylesheet has one dark theme and no light theme rules", () => {
 });
 
 test("the header and footer share one small WebP lockup", async () => {
-  const html = await pageText(inMemoryCatalogue(), "/stock");
+  const html = await pageText(inMemoryCatalogue(), "/showroom");
   const lockups = imageSources(html).filter((src) => src.includes("lockup"));
 
   expect(lockups).toEqual(["/images/origin-japan-lockup.webp", "/images/origin-japan-lockup.webp"]);
@@ -571,7 +753,7 @@ test("a buyer sees a for-sale vehicle on stock and can open its page", async () 
   });
 
   const response = await requestPublicPage(
-    new Request("http://originjapan.test/stock"),
+    new Request("http://originjapan.test/showroom"),
     catalogue,
   );
   const html = await response.text();
@@ -593,7 +775,7 @@ test("an in-prep vehicle is on stock with an In prep badge and no price", async 
     vehicles: [{ ...forSaleVehicle(), pricePounds: undefined, availability: "in prep" }],
   });
 
-  const response = await requestPublicPage(new Request("http://originjapan.test/stock"), catalogue);
+  const response = await requestPublicPage(new Request("http://originjapan.test/showroom"), catalogue);
   const html = await response.text();
 
   expect(response.status).toBe(200);
@@ -608,7 +790,7 @@ test("an on-water vehicle is on stock with an On water badge and no price", asyn
     vehicles: [{ ...forSaleVehicle(), pricePounds: undefined, availability: "on water" }],
   });
 
-  const response = await requestPublicPage(new Request("http://originjapan.test/stock"), catalogue);
+  const response = await requestPublicPage(new Request("http://originjapan.test/showroom"), catalogue);
   const html = await response.text();
 
   expect(response.status).toBe(200);
@@ -642,7 +824,7 @@ test("a sold vehicle is only on sold stock, and its page shows Sold with no pric
     ],
   });
 
-  const stock = await requestPublicPage(new Request("http://originjapan.test/stock"), catalogue);
+  const stock = await requestPublicPage(new Request("http://originjapan.test/showroom"), catalogue);
   const soldStock = await requestPublicPage(new Request("http://originjapan.test/sold"), catalogue);
   const page = await requestPublicPage(
     new Request("http://originjapan.test/listings/subaru-legacy-2011"),
@@ -708,7 +890,7 @@ test("a draft is absent from stock, sold stock, and its page", async () => {
     ],
   });
 
-  const stock = await requestPublicPage(new Request("http://originjapan.test/stock"), catalogue);
+  const stock = await requestPublicPage(new Request("http://originjapan.test/showroom"), catalogue);
   const soldStock = await requestPublicPage(new Request("http://originjapan.test/sold"), catalogue);
   const page = await requestPublicPage(
     new Request("http://originjapan.test/listings/honda-beat-1993"),
@@ -764,7 +946,7 @@ test("priced for-sale vehicles appear before in-prep and on-water vehicles", asy
     ],
   });
 
-  const response = await requestPublicPage(new Request("http://originjapan.test/stock"), catalogue);
+  const response = await requestPublicPage(new Request("http://originjapan.test/showroom"), catalogue);
   const slugs = stockSlugs(await response.text());
 
   expect(response.status).toBe(200);
@@ -820,7 +1002,7 @@ test("a group with no order from Adam is newest published first, not newest mode
     ],
   });
 
-  const response = await requestPublicPage(new Request("http://originjapan.test/stock"), catalogue);
+  const response = await requestPublicPage(new Request("http://originjapan.test/showroom"), catalogue);
 
   expect(response.status).toBe(200);
   expect(stockSlugs(await response.text())).toEqual([
@@ -883,7 +1065,7 @@ test("Adam's order is kept inside the priced group and inside in-prep and on-wat
     ],
   });
 
-  const response = await requestPublicPage(new Request("http://originjapan.test/stock"), catalogue);
+  const response = await requestPublicPage(new Request("http://originjapan.test/showroom"), catalogue);
 
   expect(response.status).toBe(200);
   expect(stockSlugs(await response.text())).toEqual([
@@ -967,28 +1149,28 @@ test("a buyer sort reorders inside each stock group and stays in the page addres
   });
 
   const orders = {
-    "/stock?sort=price": [
+    "/showroom?sort=price": [
       "toyota-gr-yaris",
       "subaru-levorg-2-0-gt-s",
       "volvo-v40",
       "honda-s2000-in-prep",
       "mazda-mx-5-on-water",
     ],
-    "/stock?sort=model-year": [
+    "/showroom?sort=model-year": [
       "volvo-v40",
       "toyota-gr-yaris",
       "subaru-levorg-2-0-gt-s",
       "mazda-mx-5-on-water",
       "honda-s2000-in-prep",
     ],
-    "/stock?sort=mileage": [
+    "/showroom?sort=mileage": [
       "subaru-levorg-2-0-gt-s",
       "volvo-v40",
       "toyota-gr-yaris",
       "mazda-mx-5-on-water",
       "honda-s2000-in-prep",
     ],
-    "/stock?sort=newest": [
+    "/showroom?sort=newest": [
       "toyota-gr-yaris",
       "volvo-v40",
       "subaru-levorg-2-0-gt-s",
@@ -1020,22 +1202,22 @@ test("stock longer than one page shows the next page, and the page keeps the buy
     })),
   });
 
-  const first = await pageText(catalogue, "/stock");
-  const second = await pageText(catalogue, "/stock?page=2");
-  const priced = await pageText(catalogue, "/stock?sort=price&page=2");
-  const short = await pageText(inMemoryCatalogue({ vehicles: [forSaleVehicle()] }), "/stock");
+  const first = await pageText(catalogue, "/showroom");
+  const second = await pageText(catalogue, "/showroom?page=2");
+  const priced = await pageText(catalogue, "/showroom?sort=price&page=2");
+  const short = await pageText(inMemoryCatalogue({ vehicles: [forSaleVehicle()] }), "/showroom");
 
   expect(stockSlugs(first)).toEqual(Array.from({ length: 12 }, (_, index) => `car-${String(index).padStart(2, "0")}`));
-  expect(first).toContain('href="/stock?page=2"');
+  expect(first).toContain('href="/showroom?page=2"');
   expect(first).toContain('aria-label="Pagination"');
   expect(first).not.toContain("car-12");
 
   expect(stockSlugs(second)).toEqual(["car-12"]);
-  expect(second).toContain('href="/stock?page=2" aria-current="page"');
-  expect(second).toContain('href="/stock"');
+  expect(second).toContain('href="/showroom?page=2" aria-current="page"');
+  expect(second).toContain('href="/showroom"');
 
   expect(stockSlugs(priced)).toEqual(["car-00"]);
-  expect(priced).toContain('href="/stock?sort=price&amp;page=2" aria-current="page"');
+  expect(priced).toContain('href="/showroom?sort=price&amp;page=2" aria-current="page"');
 
   expect(short).not.toContain('aria-label="Pagination"');
 });
@@ -1109,7 +1291,7 @@ test("a public price on an in-prep or on-water vehicle makes it for sale", async
     ],
   });
 
-  const stock = await requestPublicPage(new Request("http://originjapan.test/stock"), catalogue);
+  const stock = await requestPublicPage(new Request("http://originjapan.test/showroom"), catalogue);
   const prep = await requestPublicPage(
     new Request("http://originjapan.test/listings/volvo-v40-in-prep"),
     catalogue,
@@ -1160,7 +1342,7 @@ test("a buyer sees the vehicle, its price, and photos in Adam's order", async ()
     ],
   });
 
-  const stock = await requestPublicPage(new Request("http://originjapan.test/stock"), catalogue);
+  const stock = await requestPublicPage(new Request("http://originjapan.test/showroom"), catalogue);
   const page = await requestPublicPage(
     new Request("http://originjapan.test/listings/subaru-levorg-2-0-gt-s"),
     catalogue,
@@ -1172,8 +1354,8 @@ test("a buyer sees the vehicle, its price, and photos in Adam's order", async ()
 
   expect(page.status).toBe(200);
   const crumb = html.match(/<nav[^>]*aria-label="Breadcrumb"[\s\S]*?<\/nav>/)?.[0] ?? "";
-  expect(crumb).toContain('href="/stock"');
-  expect(crumb).toContain(">Current Stock<");
+  expect(crumb).toContain('href="/showroom"');
+  expect(crumb).toContain(">Showroom<");
   expect(crumb).toContain("Subaru Levorg 2.0 GT-S 2016");
   expect(crumb).toContain('aria-current="page"');
   expect(html).toContain("Subaru Levorg 2.0 GT-S 2016");
@@ -1198,7 +1380,7 @@ test("a vehicle missing a required field is absent, and the VIN stays off the pa
   const catalogue = inMemoryCatalogue({
     vehicles: [{ ...forSaleVehicle(), vin }],
   });
-  const stock = await requestPublicPage(new Request("http://originjapan.test/stock"), catalogue);
+  const stock = await requestPublicPage(new Request("http://originjapan.test/showroom"), catalogue);
   const page = await requestPublicPage(
     new Request("http://originjapan.test/listings/subaru-levorg-2-0-gt-s"),
     catalogue,
@@ -1239,7 +1421,7 @@ test("a vehicle missing a required field is absent, and the VIN stays off the pa
     }
 
     const hidden = inMemoryCatalogue({ vehicles: [incomplete] });
-    const hiddenStock = await requestPublicPage(new Request("http://originjapan.test/stock"), hidden);
+    const hiddenStock = await requestPublicPage(new Request("http://originjapan.test/showroom"), hidden);
     const hiddenPage = await requestPublicPage(
       new Request(`http://originjapan.test/listings/${slug}`),
       hidden,
@@ -1294,7 +1476,7 @@ test("an in-prep vehicle offers Enquire about this car", async () => {
 
 test("a saved vehicle enquiry is confirmed and emailed to info@originjapan.co.uk", async () => {
   const catalogue = inMemoryCatalogue({ vehicles: [forSaleVehicle()] });
-  const sent: EnquiryMail[] = [];
+  const sent: LeadMail[] = [];
 
   const response = await requestPublicPage(
     enquiryRequest({
@@ -1319,6 +1501,7 @@ test("a saved vehicle enquiry is confirmed and emailed to info@originjapan.co.uk
   expect(leads).toEqual([
     {
       id: "lead-1",
+      kind: "vehicle enquiry",
       vehicle: "Subaru Levorg 2.0 GT-S 2016",
       firstName: "Ada",
       email: "ada@example.com",
@@ -1481,6 +1664,7 @@ test("a failed email still confirms the enquiry and keeps the lead", async () =>
   expect(await catalogue.leads()).toEqual([
     {
       id: "lead-1",
+      kind: "vehicle enquiry",
       vehicle: "Subaru Levorg 2.0 GT-S 2016",
       firstName: "Ada",
       email: "ada@example.com",
@@ -1510,6 +1694,45 @@ test("seller's notes with a blank line are separate paragraphs", async () => {
   expect(html).toContain('<p class="mt-2">One owner from Osaka.</p>');
   expect(html).toContain('<p class="mt-2">Full service history.</p>');
 });
+
+test("section headings are the accent colour on every public page, and page titles and car titles are not", async () => {
+  const vehicle = forSaleVehicle();
+  const catalogue = inMemoryCatalogue({
+    vehicles: [vehicle],
+    site: {
+      importPhotos: [{ src: "https://photos.example/dock.jpg", alt: "A car at the Japanese agent" }],
+      pages: [{ slug: "contact", title: "Contact", body: "Ask us anything.\n\nOpening hours\n\nWe are at the unit most weekdays." }],
+    },
+  });
+  const paths = ["/", "/personal-import", "/grade-sheets", "/contact", "/privacy", "/showroom", "/sold", `/listings/${vehicle.slug}`];
+  const sectionHeadings: string[] = [];
+
+  for (const path of paths) {
+    const html = await pageText(catalogue, path);
+    for (const heading of headingTags(html, "h1")) expect(heading.classes, `${path} ${heading.text}`).not.toContain("text-accent");
+    for (const heading of [...headingTags(html, "h2"), ...headingTags(html, "h3")]) {
+      if (heading.text === vehicle.title) {
+        expect(heading.classes, `${path} car title`).not.toContain("text-accent");
+        continue;
+      }
+      expect(heading.classes, `${path} ${heading.text}`).toContain("text-accent");
+      sectionHeadings.push(heading.text);
+    }
+  }
+
+  expect(sectionHeadings).toEqual(
+    expect.arrayContaining(["In the showroom", "Request a personal import", "Previous personal imports", "Send a message", "Opening hours", "Seller's notes"]),
+  );
+  const home = await pageText(catalogue, "/");
+  expect(headingTags(sectionContaining(home, 'aria-labelledby="reviews"'), "h2")[0]?.classes).toContain("text-accent");
+});
+
+function headingTags(html: string, tag: "h1" | "h2" | "h3"): { text: string; classes: string[] }[] {
+  return [...html.matchAll(new RegExp(`<${tag}\\b([^>]*)>([\\s\\S]*?)</${tag}>`, "g"))].map((match) => ({
+    text: (match[2] ?? "").replace(/<[^>]*>/g, "").replace(/&#39;/g, "'").trim(),
+    classes: (match[1]?.match(/\bclass="([^"]*)"/)?.[1] ?? "").split(/\s+/),
+  }));
+}
 
 function enquiryRequest(fields: Record<string, string>): Request {
   return new Request("http://originjapan.test/listings/subaru-levorg-2-0-gt-s", {
@@ -1547,6 +1770,12 @@ function region(html: string, tag: string): string {
   const start = html.indexOf(`<${tag}`);
   const end = html.indexOf(`</${tag}>`);
   return start === -1 || end === -1 ? "" : html.slice(start, end);
+}
+
+function mapsLinks(html: string): { tag: string; href: string; name: string }[] {
+  return [...html.matchAll(/(<a\b[^>]*href="(https:\/\/www\.google\.com\/maps\/[^"]*)"[^>]*>)([\s\S]*?)<\/a>/g)].map(
+    ([, tag, href, inner]) => ({ tag, href, name: inner.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim() }),
+  );
 }
 
 function sectionContaining(html: string, needle: string): string {
