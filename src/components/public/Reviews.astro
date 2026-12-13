@@ -5,6 +5,7 @@ type Props = { reviews: readonly { name: string; quote: string }[]; googleHref: 
 const { reviews, googleHref } = Astro.props;
 const heading = Astro.props.heading?.trim() || "Brilliant reviews";
 const arrow = "h-11 w-11 items-center justify-center rounded border border-line text-ink transition-colors enabled:hover:border-accent enabled:hover:text-accent disabled:opacity-35";
+const starPath = "M6.5 1 8 4.4l3.7.3-2.8 2.5.9 3.6L6.5 8.8 3.2 10.8l.9-3.6L1.3 4.7l3.7-.3L6.5 1Z";
 ---
 
 <section class="border-t border-line py-[clamp(2.5rem,6vw,4.5rem)]" aria-labelledby="reviews" data-reviews>
@@ -38,9 +39,18 @@ const arrow = "h-11 w-11 items-center justify-center rounded border border-line 
             aria-label={`${index + 1} of ${reviews.length}`}
           >
             <figure class="m-0 flex w-full flex-col justify-between gap-5 rounded border border-line bg-surface p-6">
-              <blockquote class="m-0">
-                <p class="m-0 text-[1.05rem] leading-snug">“{review.quote}”</p>
-              </blockquote>
+              <div class="flex flex-col gap-3">
+                <p class="m-0 flex items-center gap-1 text-accent" aria-label="Rated 5 out of 5">
+                  {Array.from({ length: 5 }, () => (
+                    <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 13 13" aria-hidden="true" focusable="false">
+                      <path fill="currentColor" d={starPath} />
+                    </svg>
+                  ))}
+                </p>
+                <blockquote class="m-0">
+                  <p class="m-0 text-[1.05rem] leading-snug">“{review.quote}”</p>
+                </blockquote>
+              </div>
               <figcaption class="font-semibold">
                 {review.name}
                 <span class="block text-sm font-normal text-muted">Google review</span>

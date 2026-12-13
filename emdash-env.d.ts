@@ -5,21 +5,6 @@
 
 import type { BylineSummary, ContentBylineCredit, TaxonomyTerm, PortableTextBlock } from "emdash";
 
-export interface ImportPhoto {
-  id: string;
-  slug: string | null;
-  status: string;
-  photo: { id: string; src?: string; alt?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown>; darkVariant?: { id: string; src?: string; alt?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown> } };
-  alt?: string;
-  order?: number;
-  createdAt: Date;
-  updatedAt: Date;
-  publishedAt: Date | null;
-  byline?: BylineSummary | null;
-  bylines?: ContentBylineCredit[];
-  terms?: Record<string, TaxonomyTerm[]>;
-}
-
 export interface ContactLead {
   id: string;
   slug: string | null;
@@ -29,6 +14,21 @@ export interface ContactLead {
   email: string;
   phone?: string;
   message: string;
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt: Date | null;
+  byline?: BylineSummary | null;
+  bylines?: ContentBylineCredit[];
+  terms?: Record<string, TaxonomyTerm[]>;
+}
+
+export interface ImportPhoto {
+  id: string;
+  slug: string | null;
+  status: string;
+  photo: { id: string; src?: string; alt?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown>; darkVariant?: { id: string; src?: string; alt?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown> } };
+  alt?: string;
+  order?: number;
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
@@ -106,6 +106,18 @@ export interface PageSectionsSectionV1Block {
 
 export type PageSectionsSectionBlock = PageSectionsSectionV1Block;
 
+export interface PageSectionsBoxV1Block {
+  _type: "box";
+  _version: 1;
+  _key: string;
+  "heading": string;
+  "body"?: string | null;
+  "link_label"?: string | null;
+  "link_url"?: string | null;
+}
+
+export type PageSectionsBoxBlock = PageSectionsBoxV1Block;
+
 export interface PageSectionsStockV1Block {
   _type: "stock";
   _version: 1;
@@ -150,7 +162,7 @@ export interface PageSectionsExhibitV1Block {
 
 export type PageSectionsExhibitBlock = PageSectionsExhibitV1Block;
 
-export type PageSectionsBlock = PageSectionsOpeningBlock | PageSectionsFeatureBlock | PageSectionsSectionBlock | PageSectionsStockBlock | PageSectionsReviewsBlock | PageSectionsPhotosBlock | PageSectionsDetailsBlock | PageSectionsExhibitBlock;
+export type PageSectionsBlock = PageSectionsOpeningBlock | PageSectionsFeatureBlock | PageSectionsSectionBlock | PageSectionsBoxBlock | PageSectionsStockBlock | PageSectionsReviewsBlock | PageSectionsPhotosBlock | PageSectionsDetailsBlock | PageSectionsExhibitBlock;
 
 export interface Page {
   id: string;
