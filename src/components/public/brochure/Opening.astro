@@ -17,6 +17,10 @@ const [lede, ...more] = paragraphs;
 const href = linkHref ? sanitizeHref(linkHref) : "";
 const showLink = Boolean(linkLabel?.trim() && href && href !== "#");
 const linkClass = "btn";
+const secondary =
+  href === "/personal-import"
+    ? { label: "Showroom", href: "/showroom" }
+    : { label: "Personal Import Service", href: "/personal-import" };
 const headline = title.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const frame = "mx-auto w-full max-w-[80rem] px-[clamp(1rem,4vw,2.5rem)]";
 ---
@@ -43,15 +47,15 @@ const frame = "mx-auto w-full max-w-[80rem] px-[clamp(1rem,4vw,2.5rem)]";
             {lede && <p class="mt-5 max-w-[36ch] text-[clamp(1.05rem,1.35vw,1.2rem)] leading-relaxed text-[#c9d0d8] motion-safe:animate-rise motion-safe:delay-75">{lede}</p>}
             <p class="home-hero-actions motion-safe:animate-rise motion-safe:delay-150">
               {showLink && <a class={linkClass} href={href}>{linkLabel}</a>}
-              <a class="btn-ghost" href="/personal-import">Personal Import Service</a>
+              <a class="btn-ghost" href={secondary.href}>{secondary.label}</a>
             </p>
           </div>
         </div>
         <div class="home-facts">
           <ul>
-            <li>Stock already in the UK</li>
             <li>Personal imports from Japanese auctions</li>
             <li>Two English-speaking agents in Japan</li>
+            <li>Stock already in the UK</li>
           </ul>
         </div>
       </section>

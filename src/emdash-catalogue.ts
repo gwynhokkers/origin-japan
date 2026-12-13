@@ -189,6 +189,16 @@ function blockFrom(value: unknown): BrochureBlock[] {
             linkHref: stringValue(block.link_url)?.trim() || undefined,
           }]
         : [];
+    case "box":
+      return heading
+        ? [{
+            kind: "box",
+            heading,
+            body,
+            linkLabel: stringValue(block.link_label)?.trim() || undefined,
+            linkHref: stringValue(block.link_url)?.trim() || undefined,
+          }]
+        : [];
     case "stock":
       return [{ kind: "stock", heading: heading || undefined }];
     case "reviews":

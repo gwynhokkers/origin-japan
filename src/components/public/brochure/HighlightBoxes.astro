@@ -1,0 +1,40 @@
+---
+import { sanitizeHref } from "emdash";
+import type { HighlightBox } from "../../../public/copy";
+import { sectionHeading } from "../section-heading";
+
+type Props = { boxes: readonly HighlightBox[] };
+const { boxes } = Astro.props;
+
+const cards = boxes.map((box) => {
+  const href = box.linkHref ? sanitizeHref(box.linkHref) : "";
+  const showLink = Boolean(box.linkLabel?.trim() && href && href !== "#");
+  return { ...box, href: showLink ? href : "", label: box.linkLabel?.trim() ?? "" };
+});
+const columns = cards.length >= 4 ? "lg:grid-cols-4" : cards.length === 3 ? "lg:grid-cols-3" : "";
+---
+
+<section class="border-t border-line py-[clamp(2rem,5vw,3.5rem)]" aria-label="What Origin Japan does">
+  <div class="mx-auto w-full max-w-[80rem] px-[clamp(1rem,4vw,2.5rem)]">
+    <ul class:list={["m-0 grid list-none grid-cols-1 gap-5 p-0 sm:grid-cols-2", columns]}>
+      {
+        cards.map((card) => (
+          <li class="flex">
+            <div class="relative flex w-full flex-col gap-3 rounded border border-line bg-surface p-6 transition-colors before:block before:h-[3px] before:w-10 before:bg-accent before:content-[''] focus-within:border-accent hover:border-accent">
+              <h2 class:list={[sectionHeading, "text-[clamp(0.85rem,1.1vw,0.95rem)]"]}>{card.heading}</h2>
+              {card.body && <p class="m-0 text-[0.98rem] leading-snug text-[#c9d0d8]">{card.body}</p>}
+              {
+                card.href && (
+                  <a class="mt-auto pt-2 font-semibold text-ink after:absolute after:inset-0 after:content-[''] hover:text-accent focus-visible:text-accent" href={card.href}>
+                    {card.label}
+                    <span aria-hidden="true"> →</span>
+                  </a>
+                )
+              }
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>

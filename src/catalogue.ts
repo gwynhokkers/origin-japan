@@ -41,6 +41,7 @@ export type BrochureBlock =
       linkLabel?: string;
       linkHref?: string;
     }
+  | { kind: "box"; heading: string; body?: string; linkLabel?: string; linkHref?: string }
   | { kind: "stock"; heading?: string }
   | { kind: "reviews"; heading?: string }
   | { kind: "photos"; heading?: string }

@@ -10,23 +10,29 @@ const defaultPersonalImportImage: BlockImage = {
   src: "/images/suzuki-carry-sunset-1400.jpg",
   alt: "A white Suzuki Carry kei truck at sunset",
 };
-
 const defaultReviews: readonly { name: string; quote: string }[] = [
   {
-    name: "Badeshi",
-    quote: "Bought a nice clean car. Easy purchase, low pressure sale. Recommended seller of JDM and imported cars.",
+    name: "Matt R.",
+    quote:
+      "Fantastic service from Adam and the team, from initial enquiry I was looked after like a VIP, kept up to date at every stage, everything was transparent and the process went smoothly! Delighted with my new car, highly recommend these guys if you want your dream car purchased and delivered from Japan",
   },
   {
-    name: "Jacob Dean",
-    quote: "Adam was brilliant, transparent and very helpful. If I purchase another import it will definitely be through Origin Japan.",
+    name: "Mohamed S.",
+    quote: "The moment you meet him, you immediately realise he’s a genuinely honest and friendly chap. I knew straight away he was someone I could trust with my money.",
   },
   {
-    name: "Emily Renshaw",
-    quote: "Adam has been excellent throughout the whole importing process, making it seamless and stress free for me.",
+    name: "James O.",
+    quote:
+      "This was my first time purchasing a vehicle in this way, so was understandably nervous, but Adam’s knowledge and frequent communication immediately made me feel calm and confident that my money was in the right place. … Adam is clear and concise about the fees and costs along the way, nothing is hidden.",
+  },
+  {
+    name: "Richard S.",
+    quote:
+      "I recently bought a 2013 Volvo V60 T6 through Adam and the whole process was smooth and professional. Communication was great from start to finish, the car arrived in excellent condition, fully detailed and prepped and all the paperwork was handled quickly.",
   },
 ];
 
-export const defaultHomeBody = `Here at Origin, we have a large selection of imported vehicles in stock, already in the UK.
+export const defaultHomeBody = `We find, inspect and import cars from Japan to order, bidding at trade only auctions with two English-speaking agents on the ground.
 
 Personal imports
 
@@ -39,6 +45,38 @@ With access to Yahoo Japan and Up Garage, Origin can help you find the parts you
 Trusted partners
 
 In the import trade, partners in Japan are essential. With two trusted agents in Japan, both English speaking, Origin has the people to provide an efficient service.`;
+
+/** The four boxes under the home hero. Adam edits them as Highlight box blocks. */
+export const defaultHomeBoxes: readonly BrochureBlock[] = [
+  {
+    kind: "box",
+    heading: "Personal imports",
+    body: "We find, inspect and import your car from Japan, to order.",
+    linkLabel: "Personal Import Service",
+    linkHref: "/personal-import",
+  },
+  {
+    kind: "box",
+    heading: "New and used parts",
+    body: "Parts from Yahoo Japan and Up Garage, new or used.",
+    linkLabel: "Ask about parts",
+    linkHref: "/contact",
+  },
+  {
+    kind: "box",
+    heading: "Trusted partners",
+    body: "Two English-speaking agents on the ground in Japan.",
+    linkLabel: "How it works",
+    linkHref: "/personal-import",
+  },
+  {
+    kind: "box",
+    heading: "Showroom",
+    body: "Cars already in the UK, inspected and ready to view.",
+    linkLabel: "See the showroom",
+    linkHref: "/showroom",
+  },
+];
 
 export const defaultHomeHeadline = "So, you're looking for a car from Japan?";
 
@@ -106,10 +144,10 @@ export function pageBlocks(
   switch (slug) {
     case "home":
       return [
-        { kind: "opening", body: opening.body, linkLabel: "Showroom", linkHref: "/showroom" },
-        { kind: "stock", heading: "In the showroom" },
-        ...(page?.body?.trim() ? sectionBlocks : defaultHomeBlocks(sections)),
+        { kind: "opening", body: opening.body, linkLabel: "Personal Import Service", linkHref: "/personal-import" },
+        ...(page?.body?.trim() ? sectionBlocks : [...defaultHomeBoxes, ...defaultHomeBlocks(sections)]),
         { kind: "reviews", heading: "Brilliant reviews" },
+        { kind: "stock", heading: "In the showroom" },
       ];
     case "personal-import":
       return [opening, ...sectionBlocks, { kind: "photos", heading: "Previous personal imports" }];
@@ -139,13 +177,16 @@ export type BrochureRun =
       linkLabel?: string;
       linkHref?: string;
     }
+  | { kind: "boxes"; boxes: HighlightBox[] }
   | { kind: "stock"; heading?: string }
   | { kind: "reviews"; heading?: string }
   | { kind: "photos"; heading?: string }
   | { kind: "details" }
   | { kind: "exhibit"; caption?: string };
 
-/** Consecutive section blocks stay together so a grid does not split them. */
+export type HighlightBox = { heading: string; body?: string; linkLabel?: string; linkHref?: string };
+
+/** Consecutive section blocks, and consecutive box blocks, stay together so a grid or row does not split them. */
 export function brochureRuns(blocks: readonly BrochureBlock[]): BrochureRun[] {
   const runs: BrochureRun[] = [];
   for (const block of blocks) {
@@ -154,6 +195,13 @@ export function brochureRuns(blocks: readonly BrochureBlock[]): BrochureRun[] {
       const last = runs.at(-1);
       if (last?.kind === "sections") last.sections.push(section);
       else runs.push({ kind: "sections", sections: [section] });
+      continue;
+    }
+    if (block.kind === "box") {
+      const { kind: _kind, ...box } = block;
+      const last = runs.at(-1);
+      if (last?.kind === "boxes") last.boxes.push(box);
+      else runs.push({ kind: "boxes", boxes: [box] });
       continue;
     }
     if (block.kind === "opening") {

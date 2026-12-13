@@ -28,6 +28,7 @@ function sizesFor(index: number): string {
         <ul class="m-0 grid list-none grid-cols-1 gap-8 p-0 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] data-[count=1]:grid-cols-1 data-[count=3]:md:[&>li:first-child]:row-span-2" data-count={stock.length}>
           {stock.map((vehicle, index) => <StockCard vehicle={vehicle} eager featured sizes={sizesFor(index)} />)}
         </ul>
+        <p class="mt-7"><a class="btn-ghost" href="/showroom">See all cars in the showroom</a></p>
       </div>
     </section>
   )

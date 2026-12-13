@@ -410,16 +410,115 @@ test("home offers the showroom, parts, partners, and named reviews", async () =>
   expect(html).toContain("Yahoo Japan");
   expect(html).toContain("Up Garage");
   expect(html).toContain("two trusted agents in Japan");
-  expect(html).toContain("Badeshi");
-  expect(html).toContain("Jacob Dean");
-  expect(html).toContain("Emily Renshaw");
+  expect(html).toContain("Matt R.");
+  expect(html).toContain("Mohamed S.");
+  expect(html).toContain("James O.");
+  expect(html).toContain("Richard S.");
   expect(html).toContain('href="https://share.google/gV9fNc1szaKmE150R"');
-  expect(html).toContain("Google reviews");
+  expect(html).toContain("Read more Google reviews");
 
   const emptied = await pageText(inMemoryCatalogue({ site: { reviews: [] } }), "/");
-  expect(emptied).toContain("Badeshi");
-  expect(emptied).toContain("Jacob Dean");
-  expect(emptied).toContain("Emily Renshaw");
+  expect(emptied).toContain("Matt R.");
+  expect(emptied).toContain("Richard S.");
+});
+
+test("home has four boxes under the hero, apart from the reviews", async () => {
+  const html = await pageText(inMemoryCatalogue(), "/");
+  const boxes = sectionContaining(html, 'aria-label="What Origin Japan does"');
+  const reviews = sectionContaining(html, 'aria-labelledby="reviews"');
+
+  expect(html.indexOf('id="home-title"')).toBeLessThan(html.indexOf('aria-label="What Origin Japan does"'));
+  expect(boxes.match(/<li\b/g)).toHaveLength(4);
+  expect(headingTags(boxes, "h2").map((heading) => heading.text)).toEqual([
+    "Personal imports",
+    "New and used parts",
+    "Trusted partners",
+    "Showroom",
+  ]);
+  expect(boxes).toContain('href="/personal-import"');
+  expect(boxes).toContain('href="/contact"');
+  expect(boxes).toContain('href="/showroom"');
+  expect(boxes).not.toContain("Brilliant reviews");
+  expect(boxes).not.toContain("Matt R.");
+  expect(reviews).not.toContain("Showroom");
+});
+
+test("boxes the editor saves in EmDash replace the built-in boxes, and stay in one row", async () => {
+  const html = await pageText(
+    inMemoryCatalogue({
+      site: {
+        pages: [
+          {
+            slug: "home",
+            blocks: [
+              { kind: "opening", body: "Welcome." },
+              { kind: "box", heading: "First saved box", body: "One.", linkLabel: "Go", linkHref: "/contact" },
+              { kind: "box", heading: "Second saved box", body: "Two." },
+              { kind: "reviews" },
+            ],
+          },
+        ],
+      },
+    }),
+    "/",
+  );
+  const boxes = sectionContaining(html, 'aria-label="What Origin Japan does"');
+
+  expect(headingTags(boxes, "h2").map((heading) => heading.text)).toEqual(["First saved box", "Second saved box"]);
+  expect(boxes).toContain('href="/contact"');
+  expect(boxes.match(/<a\b/g)).toHaveLength(1);
+  expect(html).not.toContain("Yahoo Japan and Up Garage, new or used");
+});
+
+test("home reviews are a swipeable row of four that links to Google for more", async () => {
+  const html = await pageText(inMemoryCatalogue(), "/");
+  const reviews = sectionContaining(html, 'aria-labelledby="reviews"');
+  const slides = [...reviews.matchAll(/<li\b[^>]*aria-roledescription="slide"[^>]*>/g)];
+
+  const track = reviews.match(/<ul\b[^>]*aria-roledescription="carousel"[^>]*>/)?.[0] ?? "";
+  expect(track).toContain("snap-x");
+  expect(track).toContain("overflow-x-auto");
+  expect(slides).toHaveLength(4);
+  expect(slides.map((slide) => slide[0])).toEqual(
+    expect.arrayContaining([expect.stringContaining('aria-label="1 of 4"'), expect.stringContaining('aria-label="4 of 4"')]),
+  );
+  expect(reviews).toContain('aria-label="Previous reviews"');
+  expect(reviews).toContain('aria-label="Next reviews"');
+  expect(reviews.indexOf("Matt R.")).toBeLessThan(reviews.indexOf("Mohamed S."));
+  expect(reviews.indexOf("Mohamed S.")).toBeLessThan(reviews.indexOf("James O."));
+  expect(reviews.indexOf("James O.")).toBeLessThan(reviews.indexOf("Richard S."));
+  expect(reviews).toMatch(/<a class="btn-ghost" href="https:\/\/share\.google\/gV9fNc1szaKmE150R">Read more Google reviews<\/a>/);
+});
+
+test("home leads with personal imports, then the four boxes, parts and partners, the reviews, and the showroom", async () => {
+  const html = await pageText(inMemoryCatalogue({ vehicles: [forSaleVehicle()] }), "/");
+  const hero = sectionContaining(html, 'id="home-title"');
+  const reviews = sectionContaining(html, 'aria-labelledby="reviews"');
+  const showroom = sectionContaining(html, 'aria-labelledby="home-stock"');
+
+  expect(hero).toMatch(/<a class="btn" href="\/personal-import">Personal Import Service<\/a>\s*<a class="btn-ghost" href="\/showroom">Showroom<\/a>/);
+  expect(hero).toContain("from Japan to order");
+  expect(hero.indexOf("Personal imports from Japanese auctions")).toBeLessThan(hero.indexOf("Stock already in the UK"));
+
+  const order = [
+    'id="home-title"',
+    'aria-label="What Origin Japan does"',
+    "suzuki-carry-sunset",
+    "Origin can help you find the parts",
+    "In the import trade, partners in Japan",
+    'aria-labelledby="reviews"',
+    'aria-labelledby="home-stock"',
+  ].map((needle) => at(html, needle));
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+
+  expect(reviews).toContain("Matt R.");
+  expect(reviews).toContain("Mohamed S.");
+  expect(reviews).toContain("James O.");
+  expect(reviews).toContain("Richard S.");
+  expect(reviews).toContain('href="https://share.google/gV9fNc1szaKmE150R"');
+
+  expect(stockSlugs(showroom)).toEqual(["subaru-levorg-2-0-gt-s"]);
+  expect(showroom).toMatch(/<a class="btn-ghost" href="\/showroom">[^<]+<\/a>/);
 });
 
 test("home preloads its hero photo with the same choice of file as the hero image", async () => {
